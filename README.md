@@ -1,19 +1,32 @@
-# Taquín · Un pequeño mundo en orden
+<p align="center">
+  <img src="./taquin-jugar.jpg" width="100%" alt="Taquín en la vista Jugar. Ocho fichas de marfil descansan sobre una isla flotante con pinos y una casa terracota, bajo un cielo verde salvia.">
+</p>
 
-Una interpretación visual del 8-puzzle. Ocho fichas de marfil se deslizan sobre el patio de un jardín flotante, entre pinos, nubes y una casa de techo terracota.
+<h1 align="center">Taquín</h1>
+<p align="center"><em>Ocho piezas, un hueco.</em><br>Un rompecabezas deslizante en un jardín flotante.</p>
 
-![Pantalla de juego de Taquín con una isla 3D, fichas de marfil y un cielo verde salvia](taquin-jugar.jpg)
+## El tablero es la isla
 
-## Diseño de la experiencia
+El 8-puzzle sucede en el patio de un jardín suspendido. Las fichas tienen grosor, cantos y sombras. A su alrededor, los pinos, la casa y las nubes que orbitan ayudan a distinguir el tamaño y la profundidad de la isla. La escena parte de la atmósfera de [SKYPOST](https://exp.utuvo.app/experimental/skypost).
 
-- **El tablero es parte del paisaje.** La isla está construida con geometría 3D en Three.js. El jardín enmarca las fichas y la roca que cuelga debajo le da volumen. Se puede girar la escena arrastrando, acercarla con pellizco o con los controles y volver a la vista inicial con doble clic.
-- **Una paleta de cielo y papel.** El verde salvia del fondo se desvanece en bruma. Las fichas, las tarjetas y los controles comparten tonos de marfil. La terracota se reserva para detalles como el tejado y el cristal bajo la isla.
-- **Una interfaz con ritmo de cuaderno.** Fraunces da carácter a los títulos y a los números de las fichas. Manrope se usa en los controles y DM Mono en las medidas. Las pistas se despliegan a demanda, y las vistas de juego, solución y aprendizaje se separan en pestañas.
-- **La escena responde al juego.** Las fichas tienen canto y sombra, y una pequeña semilla marca las que ya están en su lugar. Se puede jugar con el teclado. Si WebGL no está disponible, el tablero conserva el aspecto de la isla mediante CSS.
+## Luz, color y letra
 
-La atmósfera de la isla flotante se inspiró en [SKYPOST](https://exp.utuvo.app/experimental/skypost).
+| Color | Papel en la escena |
+| :-- | :-- |
+| Salvia · `#CDDCD3` | El cielo se aclara hacia el horizonte. |
+| Menta · `#B6D0BF` | El pasto rodea el tablero. |
+| Papel · `#F6F1E5` | Las tarjetas de ayuda y del cuaderno comparten un fondo cálido. |
+| Marfil · `#FBF8F1` | La superficie clara de las fichas destaca sobre el patio. |
+| Terracota · `#C4674B` | El tejado y el cristal bajo la isla concentran el acento. |
 
-## Probar Taquín
+**Fraunces** lleva la voz del juego en los títulos y en las fichas. **Manrope** mantiene legibles los controles y las pistas. **DM Mono** distingue tiempos y medidas en el cuaderno.
+
+## Cómo se siente jugar
+
+Arrastra la escena para mirar la isla desde otro ángulo, acércate con pellizco o con los botones y vuelve al encuadre inicial con doble clic. Al colocar una ficha en su sitio aparece una pequeña semilla. Las pistas se despliegan cuando las necesitas y las flechas del teclado también mueven las fichas.
+
+<details>
+<summary><strong>Jugar en tu computadora</strong></summary>
 
 Con Python 3, ejecuta este comando desde la carpeta del proyecto.
 
@@ -21,10 +34,15 @@ Con Python 3, ejecuta este comando desde la carpeta del proyecto.
 python3 servidor.py
 ```
 
-Abre [localhost:8080](http://localhost:8080). En **Jugar** puedes mover las fichas con clic, toque o flechas. **Resolver** reproduce una solución paso a paso y **Comparar** muestra cómo se comportan 15 métodos de búsqueda. Para jugar de a dos, ambos dispositivos deben abrir la misma dirección de red que imprime el servidor y usar el código de la sala.
+Abre [localhost:8080](http://localhost:8080). **Resolver** reproduce una solución y **Comparar** permite probar los 15 métodos de búsqueda. Para jugar de a dos, abre la dirección de red que imprime el servidor en ambos dispositivos y comparte el código de la sala.
 
-## Dónde está el diseño
+</details>
 
-- [isla3d.js](isla3d.js) contiene la geometría, la iluminación y la cámara.
-- [pagina.html](pagina.html) reúne el estilo, el marcado y los controles. Tras editarlo, ejecuta `python3 armar.py` para regenerar `index.html`.
-- [LICENSE-three.txt](LICENSE-three.txt) contiene la licencia de la copia de Three.js incluida en el proyecto.
+<details>
+<summary><strong>Explorar el código del diseño</strong></summary>
+
+- [isla3d.js](isla3d.js) contiene la escena WebGL, los materiales, la iluminación y la cámara orbital.
+- [pagina.html](pagina.html) reúne la interfaz, los estilos y el tablero CSS para navegadores sin WebGL. Ejecuta `python3 armar.py` para regenerar `index.html` después de editar la plantilla o el motor.
+- [LICENSE-three.txt](LICENSE-three.txt) contiene la licencia de Three.js r149.
+
+</details>
