@@ -34,7 +34,7 @@ Con Python 3, ejecuta este comando desde la carpeta del proyecto.
 python3 servidor.py
 ```
 
-Abre [localhost:8080]. **Resolver** reproduce una solución y **Comparar** permite probar los 15 métodos de búsqueda. Para jugar de a dos, abre la dirección de red que imprime el servidor en ambos dispositivos y comparte el código de la sala.
+Abre localhost:8080 en tu computadora después de ejecutar el comando. **Resolver** reproduce una solución y **Comparar** permite probar los 15 métodos de búsqueda. Para jugar de a dos, abre la dirección de red que imprime el servidor en ambos dispositivos y comparte el código de la sala.
 
 </details>
 
