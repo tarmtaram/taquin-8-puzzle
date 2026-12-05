@@ -1,0 +1,646 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taquín</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: un escenario a pantalla completa con una isla-jardín flotante que lleva el tablero (WebGL; CSS 3D si no hay), el
+   relato a la izquierda y la ayuda a la derecha; debajo, «el cuaderno» en hojas de papel sobre el mismo cielo.
+   Un solo mundo de día: no hay versión oscura a propósito (los colores se fijan todos aquí). */
+:root {
+  --cielo: #cddcd3;        /* el cielo salvia */
+  --bruma: #eef0e7;        /* el horizonte */
+  --papel: #f6f1e5;        /* marfil: hojas y fichas */
+  --crema: #e9dfc8;
+  --tinta: #26393f;        /* pizarra muy oscura: texto */
+  --pizarra: #5f7b86;      /* azul grisáceo */
+  --menta: #b6d0bf;
+  --musgo: #7e9f8a;
+  --terracota: #c4674b;
+  --ocre: #c39b55;
+  /* Los que usan las gráficas y la tabla (el script los nombra). */
+  --hoja: #fbf8f1;
+  --tenue: #66797d;
+  --linea: rgba(38, 57, 63, .16);
+  --nodo: #4f7387;
+  --mal: #c4674b;
+  --aviso: #a8833f;
+  --bien: #4c8566;
+  --serif: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'DM Mono', ui-monospace, Menlo, monospace;
+  --suave: cubic-bezier(.22, .8, .24, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--cielo); color: var(--tinta); font: 400 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
+p { margin: 0; }
+a { color: var(--tinta); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.rotulo { font: 600 10.5px/1.4 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--tenue); }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- el cielo (decorado, no se toca) */
+.cielo { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  background: radial-gradient(120% 80% at 70% 105%, var(--bruma) 0%, transparent 60%), linear-gradient(180deg, #c3d5cb 0%, var(--cielo) 45%, #e3e8de 100%); }
+.cielo svg.lejos { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nube { position: absolute; left: 0; fill: #f8f6ef; opacity: .82; will-change: transform; animation: deriva linear infinite; }
+@keyframes deriva { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+.flota { animation: flota 9s ease-in-out infinite; transform-box: fill-box; }
+@keyframes flota { 50% { transform: translateY(-6px); } }
+.grano { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .07; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"); }
+.marco { position: fixed; z-index: 2; pointer-events: none; border: 1px solid rgba(38, 57, 63, .14);
+  inset: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
+
+/* ---------------------------------------------------------------- la cabecera */
+.todo { position: relative; z-index: 3; }
+.cabecera { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 40px; padding-block: 34px 0;
+  padding-left: max(40px, env(safe-area-inset-left, 0px)); padding-right: max(40px, env(safe-area-inset-right, 0px)); }
+.marca { display: flex; gap: 12px; align-items: flex-start; }
+.sello { width: 34px; height: 34px; border: 1.5px solid var(--tinta); display: grid; place-items: center; transform: rotate(-6deg);
+  font: italic 500 22px/1 var(--serif); border-radius: 3px; flex: none; }
+.marca b { display: block; font: 600 24px/1 var(--serif); letter-spacing: .02em; }
+.marca small { display: block; margin-top: 7px; font: 600 9.5px/1.3 var(--sans); letter-spacing: .32em; color: var(--tenue); }
+.edicion { display: flex; flex-direction: column; gap: 6px; font: 500 9.5px/1.4 var(--sans); letter-spacing: .2em; color: var(--tenue); padding-top: 4px; }
+.ajustes { margin-left: auto; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.ajustes label { display: flex; gap: 10px; align-items: center; font: 600 10.5px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--tenue); }
+.enlace { font: 600 12px/1 var(--sans); letter-spacing: .06em; text-decoration: none; border-bottom: 1px solid var(--linea); padding-bottom: 3px; }
+.enlace:hover { border-color: var(--terracota); color: var(--terracota); }
+
+/* ---------------------------------------------------------------- controles discretos */
+select, input[type=text] { font: 500 13px/1.2 var(--sans); color: var(--tinta); background: rgba(251, 248, 241, .72);
+  border: 1px solid var(--linea); border-radius: 999px; padding: 9px 14px; min-height: 38px; max-width: 100%; }
+select { padding-right: 30px; }
+input[type=text] { font-family: var(--mono); border-radius: 10px; flex: 1 1 150px; min-width: 0; }
+button.b { font: 600 13px/1 var(--sans); color: var(--tinta); background: rgba(251, 248, 241, .72); border: 1px solid var(--linea);
+  border-radius: 999px; padding: 10px 16px; min-height: 38px; cursor: pointer; transition: background .2s, color .2s, border-color .2s, transform .2s var(--suave); }
+button.b:hover:not(:disabled) { color: var(--terracota); border-color: rgba(196, 103, 75, .45); }
+button.b:active:not(:disabled) { transform: translateY(1px); }
+button.b.principal { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+button.b.principal:hover:not(:disabled) { background: var(--terracota); border-color: var(--terracota); color: #fff; }
+button.b:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--terracota); outline-offset: 3px; }
+.fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---------------------------------------------------------------- el escenario */
+.escenario { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 300px); gap: 24px 40px; align-items: center;
+  min-height: min(860px, calc(100vh - 90px)); padding-block: 10px 30px;
+  padding-left: max(40px, env(safe-area-inset-left, 0px)); padding-right: max(40px, env(safe-area-inset-right, 0px)); }
+.relato { display: flex; flex-direction: column; gap: 18px; align-self: center; }
+.relato .kicker { font: italic 400 15px/1.3 var(--serif); color: var(--terracota); }
+.relato h1 { font: 400 clamp(38px, 4.6vw, 62px)/.98 var(--serif); letter-spacing: -.02em; font-variation-settings: 'opsz' 144; }
+.relato h1 i { font-style: italic; color: var(--pizarra); }
+.objetivo { color: var(--tenue); max-width: 34ch; }
+.datos { display: grid; grid-template-columns: auto auto; gap: 6px 18px; margin: 0; max-width: 260px; }
+.datos dt { font-size: 13px; color: var(--tenue); }
+.datos dd { margin: 0; text-align: right; font: 500 14px/1.6 var(--mono); }
+.datos .real dt, .datos .real dd { color: var(--tinta); font-weight: 600; }
+.pastilla { align-self: flex-start; display: inline-flex; gap: 8px; align-items: center; font: 600 12px/1 var(--sans); padding: 7px 12px; border-radius: 999px; }
+.pastilla::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pastilla.si { color: var(--bien); background: rgba(76, 133, 102, .12); }
+.pastilla.no { color: var(--mal); background: rgba(196, 103, 75, .12); }
+details.escribir summary { cursor: pointer; font: 600 12px/1 var(--sans); letter-spacing: .06em; color: var(--tenue); list-style: none; }
+details.escribir summary::-webkit-details-marker { display: none; }
+details.escribir summary::before { content: '+ '; }
+details.escribir[open] summary::before { content: '− '; }
+details.escribir .fila { margin-top: 10px; }
+.error { color: var(--mal); font-size: 13px; min-height: 1.3em; }
+
+/* ---------------------------------------------------------------- la isla en 3D de verdad (WebGL, isla3d.js) */
+.isla3d { position: relative; width: 100%; height: clamp(380px, 68vh, 660px); }
+.isla3d[hidden] { display: none; }
+.isla3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent;
+  /* las orillas se desvanecen: una nube que pasa por el borde no se corta en seco */
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 78%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 78%, transparent 100%); }
+.vista3d { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 6px; z-index: 1; }
+.vista3d button.b { min-height: 34px; padding: 8px 12px; font-size: 12px; background: rgba(251, 248, 241, .8); }
+.vista3d button.b.ic { width: 34px; padding: 0; font: 500 15px/1 var(--mono); }
+/* con WebGL, la isla de CSS se queda solo para el teclado y los lectores de pantalla (sus botones son las fichas) */
+.diorama.con-3d .mesa { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; }
+/* ---------------------------------------------------------------- dos jugadores en la red (partida.js) */
+.marcador, .rival, .velo, .cuenta { display: flex; }
+.marcador[hidden], .rival[hidden], .velo[hidden], .cuenta[hidden], .isla-rival[hidden] { display: none; }
+.marcador { align-items: baseline; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.marcador #miTiempo { font: 500 34px/1 var(--mono); letter-spacing: .02em; transition: color .3s; }
+.marcador.poco #miTiempo { color: var(--terracota); }
+.cuenta { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none;
+  font: 400 clamp(80px, 12vw, 140px)/1 var(--serif); color: var(--tinta); text-shadow: 0 6px 40px rgba(246, 241, 229, .95); }
+.rival { flex-direction: column; gap: 10px; align-self: center; padding: 20px; border-radius: 18px; min-width: 0;
+  background: rgba(251, 248, 241, .62); border: 1px solid rgba(255, 255, 255, .7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.rival h2 { font: 400 22px/1.15 var(--serif); overflow-wrap: anywhere; }
+.isla-rival { position: relative; height: 250px; border-radius: 14px; overflow: hidden; }
+.isla-rival canvas { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(7px) saturate(.8); transform: scale(1.08); }
+.isla-rival .niebla { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse 70% 65% at 50% 55%, rgba(246, 241, 229, .12), rgba(205, 220, 211, .7) 80%); }
+.en-partida #comoDos { display: none; }
+.en-partida .datos { visibility: hidden; }         /* la distancia exacta resolvería la partida sola */
+/* durante una partida solo se queda en «Dos jugadores» */
+.en-partida .secciones a:not([data-ir="dos"]) { opacity: .35; pointer-events: none; }
+.velo { position: fixed; inset: 0; z-index: 20; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(38, 57, 63, .3); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.tarjeta { position: relative; width: min(460px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: flex; flex-direction: column; gap: 14px;
+  background: var(--hoja); border-radius: 18px; padding: 26px; box-shadow: 0 30px 60px -30px rgba(38, 57, 63, .55); }
+.tarjeta h2 { font: 400 28px/1.1 var(--serif); padding-right: 30px; }
+.tarjeta .cerrar { position: absolute; right: 10px; top: 8px; width: 38px; height: 38px; border: 0; background: none; border-radius: 50%;
+  font: 400 24px/1 var(--sans); color: var(--tenue); cursor: pointer; }
+.tarjeta .cerrar:hover { color: var(--terracota); }
+#salaCuerpo { display: flex; flex-direction: column; gap: 12px; }
+#salaCuerpo > .b { align-self: flex-start; }
+.campo { display: flex; flex-direction: column; gap: 6px; flex: none; min-width: 0; }
+.dos-campos .campo { flex: 1 1 160px; }
+.campo span { font: 600 10.5px/1.2 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
+.campo input, .campo select { width: 100%; border-radius: 12px; flex: none; }
+.dos-campos { display: flex; flex-wrap: wrap; gap: 10px; }
+#codigoSala { flex: 0 1 120px; text-align: center; letter-spacing: .3em; font-size: 16px; }
+.o { display: flex; align-items: center; gap: 10px; color: var(--tenue); font-size: 12.5px; }
+.o::before, .o::after { content: ''; flex: 1; height: 1px; background: var(--linea); }
+.codigo { font: 500 46px/1 var(--mono); letter-spacing: .2em; color: var(--tinta); }
+.jugadores { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.jugadores li { display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; border-radius: 12px; background: rgba(38, 57, 63, .04); }
+.jugadores li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--bien); flex: none; align-self: center; }
+.jugadores li.no::before { background: var(--aviso); }
+.jugadores li.falta { color: var(--tenue); font-style: italic; }
+.jugadores li.falta::before { background: var(--linea); }
+.jugadores li span { font-weight: 600; overflow-wrap: anywhere; }
+.jugadores li small { color: var(--tenue); margin-left: auto; text-align: right; }
+#salaCuerpo table { min-width: 0; }
+#salaCuerpo pre.formula { margin: 0; white-space: pre-wrap; }
+.sala h2 { font: 400 26px/1.1 var(--serif); }
+table.resultados td, table.resultados th { white-space: normal; }
+table.resultados tr.gano td { background: rgba(76, 133, 102, .1); font-weight: 600; }
+
+.solo-3d { display: none; }
+.con-3d .solo-3d { display: block; }
+
+/* ---------------------------------------------------------------- las secciones (Jugar, Resolver, Comparar, Aprender, Dos jugadores) */
+.fuera { display: none !important; }
+.secciones { margin-left: auto; display: flex; gap: 2px; padding: 4px; border-radius: 999px; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+  background: rgba(251, 248, 241, .6); border: 1px solid rgba(255, 255, 255, .75); }
+.secciones::-webkit-scrollbar { display: none; }
+.secciones a { font: 600 13px/1 var(--sans); letter-spacing: .02em; text-decoration: none; color: var(--tenue); padding: 11px 16px; border-radius: 999px;
+  white-space: nowrap; transition: background .2s, color .2s; }
+.secciones a:hover { color: var(--tinta); }
+.secciones a.activa { background: var(--tinta); color: var(--papel); }
+.columna { display: flex; flex-direction: column; gap: 18px; min-width: 0; align-self: center; }
+.panel { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 18px; min-width: 0;
+  background: rgba(251, 248, 241, .62); border: 1px solid rgba(255, 255, 255, .7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.panel .nota kbd { font: 500 11px/1 var(--mono); border: 1px solid var(--linea); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; background: rgba(251, 248, 241, .6); }
+details.pistas summary { cursor: pointer; list-style: none; font: 600 13px/1.3 var(--sans); color: var(--tinta); }
+details.pistas summary::-webkit-details-marker { display: none; }
+details.pistas summary::before { content: '+ '; color: var(--terracota); }
+details.pistas[open] summary::before { content: '− '; }
+details.pistas .datos { margin-top: 12px; }
+.campo-linea { display: flex; gap: 10px; align-items: center; margin-top: 10px; font: 600 10.5px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--tenue); }
+#reproductor:not([hidden]) + #sinCamino { display: none; }
+.ya-ordenado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; color: var(--tenue); }
+.ya-ordenado[hidden] { display: none; }
+.tablero-actual { font-size: 14px; color: var(--tenue); }
+.tablero-actual b { color: var(--tinta); font-weight: 500; }
+.indice { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 6px; }
+ol.pasos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--tenue); }
+.cuaderno { padding-block: 30px 90px; }
+
+/* ---------------------------------------------------------------- la isla con el tablero (CSS 3D: si no hay WebGL) */
+.diorama { --L: min(430px, calc(100vw - 64px)); position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.mesa { width: var(--L); height: calc(var(--L) * 1.24); perspective: 1700px; perspective-origin: 50% 10%; display: flex; justify-content: center; padding-top: calc(var(--L) * .1); }
+.plataforma {
+  --p: calc(var(--L) * .062);                       /* margen de la losa alrededor de las casillas */
+  --g: calc(var(--L) * .026);                       /* entre casillas */
+  --t: calc((var(--L) - 2 * var(--p) - 2 * var(--g)) / 3);   /* una ficha */
+  --h: calc(var(--t) * .17);                        /* lo alto de una ficha */
+  --D: calc(var(--L) * .11);                        /* el grueso de la losa */
+  --m: calc(var(--L) * .07);                        /* el borde de jardín */
+  position: relative; width: var(--L); height: var(--L); transform-style: preserve-3d;
+  transform: rotateX(28deg); transition: transform .9s var(--suave);
+}
+.losa { position: absolute; inset: calc(-1 * var(--m)); transform-style: preserve-3d; pointer-events: none; }
+.losa .arriba { position: absolute; inset: 0; border-radius: 22px;
+  background: radial-gradient(90% 90% at 30% 20%, #cfe2d4 0%, var(--menta) 55%, #a7c4b1 100%); box-shadow: inset 0 0 0 1px rgba(38, 57, 63, .08); }
+.losa .arriba::after { content: ''; position: absolute; inset: calc(var(--m) * .55); border-radius: 18px; background: #e8dcc2;
+  box-shadow: inset 0 0 0 1px rgba(110, 90, 60, .12); }     /* el patio de grava donde va el tablero */
+.losa .frente { position: absolute; left: 22px; right: 22px; top: calc(100% - 1px); height: var(--D); transform-origin: top; transform: rotateX(-90deg);
+  background: linear-gradient(180deg, #9fbda9 0 18%, #c9b28b 18% 42%, #b39874 42% 100%); }
+.losa .frente svg { position: absolute; left: 50%; top: calc(100% - 1px); width: 92%; height: calc(var(--L) * .62); transform: translateX(-50%); overflow: visible; }
+.losa .lado { position: absolute; top: 22px; bottom: 22px; width: var(--D); background: #b39874; backface-visibility: hidden; }
+.losa .lado.izq { right: calc(100% - 1px); transform-origin: right; transform: rotateY(-90deg); }
+.losa .lado.der { left: calc(100% - 1px); transform-origin: left; transform: rotateY(90deg); }
+
+.tablero { position: absolute; inset: 0; transform-style: preserve-3d; }
+.pozo { position: absolute; left: var(--p); top: var(--p); width: var(--t); height: var(--t); border-radius: 13%;
+  background: #d4c7aa; box-shadow: inset 0 3px 7px rgba(80, 62, 35, .28), inset 0 -1px 0 rgba(255, 255, 255, .5); pointer-events: none;
+  transform: translate(calc(var(--c) * (var(--t) + var(--g))), calc(var(--f) * (var(--t) + var(--g)))); }
+.ficha { position: absolute; left: var(--p); top: var(--p); width: var(--t); height: var(--t); padding: 0; border: 0; background: none; cursor: default;
+  transform-style: preserve-3d; --z: 0px;
+  transform: translate3d(calc(var(--c) * (var(--t) + var(--g))), calc(var(--f) * (var(--t) + var(--g))), var(--z));
+  transition: transform .34s var(--suave); -webkit-tap-highlight-color: transparent; }
+.ficha .tapa { position: absolute; inset: 0; border-radius: 12%; transform: translateZ(var(--h));
+  background: radial-gradient(120% 120% at 25% 15%, #fffdf7 0%, var(--papel) 45%, #ece3cf 100%);
+  box-shadow: inset 0 0 0 1px rgba(110, 90, 60, .14); display: grid; place-items: center;
+  font: 400 calc(var(--t) * .46)/1 var(--serif); color: var(--tinta); font-variation-settings: 'opsz' 144; }
+.ficha .tapa::after { content: ''; position: absolute; right: 11%; top: 11%; width: 7%; height: 7%; border-radius: 50%; background: var(--musgo); opacity: 0; transition: opacity .3s; }
+.ficha.bien .tapa::after { opacity: .9; }             /* en su lugar: una semillita verde (además lo dice el número de la meta) */
+.ficha .canto { position: absolute; background: #d9cdb2; }
+.ficha .canto.frente { left: 6%; right: 6%; top: calc(100% - 1px); height: var(--h); transform-origin: top; transform: rotateX(90deg); background: #d3c5a7; }
+.ficha .canto.izq { top: 6%; bottom: 6%; width: var(--h); right: calc(100% - 1px); transform-origin: right; transform: rotateY(90deg); backface-visibility: hidden; }
+.ficha .canto.der { top: 6%; bottom: 6%; width: var(--h); left: calc(100% - 1px); transform-origin: left; transform: rotateY(-90deg); backface-visibility: hidden; }
+.ficha .sombra { position: absolute; inset: 4% 4% -2% 4%; border-radius: 14%; background: rgba(60, 50, 30, .3); filter: blur(5px);
+  transform: translateZ(calc(1px - var(--z))); transition: transform .34s var(--suave), opacity .34s, filter .34s; pointer-events: none; }
+.ficha.movible { cursor: pointer; }
+@media (hover: hover) {
+  .ficha.movible:hover { --z: calc(var(--h) * .55); }
+  .ficha.movible:hover .sombra { opacity: .7; filter: blur(9px); }
+  .ficha.movible:hover .tapa { color: var(--terracota); }
+}
+.ficha:focus-visible { outline: none; }
+.ficha:focus-visible .tapa { box-shadow: inset 0 0 0 1px rgba(110, 90, 60, .14), 0 0 0 3px var(--terracota); }
+.ficha.no-se-puede .tapa { animation: nieg .38s var(--suave); }
+@keyframes nieg { 20% { transform: translateZ(var(--h)) translateX(-5%); } 45% { transform: translateZ(var(--h)) translateX(4%); } 70% { transform: translateZ(var(--h)) translateX(-2%); } }
+.en-orden .ficha .tapa { animation: ola .9s var(--suave) both; animation-delay: calc(var(--k) * 70ms); }
+@keyframes ola { 40% { transform: translateZ(calc(var(--h) * 2.4)); } }
+
+/* lo que vive en el jardín: de pie sobre la losa, sin recibir clics */
+.adorno { position: absolute; pointer-events: none; transform-origin: bottom center; transform: rotateX(-90deg); }
+.adorno svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.mensaje { min-height: 1.6em; font: italic 400 17px/1.3 var(--serif); color: var(--pizarra); text-align: center; transition: opacity .4s; }
+.pie-tablero { font: 500 11.5px/1.5 var(--sans); color: var(--tenue); text-align: center; letter-spacing: .02em; }
+.pie-tablero kbd { font: 500 11px/1 var(--mono); border: 1px solid var(--linea); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; background: rgba(251, 248, 241, .6); }
+
+/* ---------------------------------------------------------------- la ayuda: resolver y reproducir */
+.ayuda { display: flex; flex-direction: column; gap: 14px; align-self: center; padding: 20px; border-radius: 18px;
+  background: rgba(251, 248, 241, .62); border: 1px solid rgba(255, 255, 255, .7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); min-width: 0; }
+.ayuda h2 { font: 400 22px/1.15 var(--serif); }
+.ayuda h2 i { color: var(--terracota); }
+.ayuda select { width: 100%; border-radius: 12px; }
+.cargando, .nota { color: var(--tenue); font-size: 13px; }
+.cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--linea); border-radius: 12px; overflow: hidden; }
+.cifra { background: var(--hoja); padding: 9px 11px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cifra span { font: 600 9.5px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); }
+.cifra b { font: 500 17px/1.2 var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#resultado { display: flex; flex-direction: column; gap: 10px; }
+#resultado > p:first-child b { font: 600 14px/1.3 var(--sans); }
+.repro { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.repro button.b { width: 38px; min-width: 38px; padding: 0; font: 500 13px/1 var(--mono); }
+.repro label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--tenue); flex: 1 1 120px; }
+.repro input[type=range] { flex: 1; accent-color: var(--terracota); min-width: 0; }
+.movs { display: flex; flex-wrap: wrap; gap: 4px; max-height: 110px; overflow-y: auto; margin-top: 8px; }
+.mov { font: 500 11.5px/1 var(--mono); padding: 5px 6px; border-radius: 6px; color: var(--tenue); background: rgba(38, 57, 63, .05); }
+.mov.hecho { color: var(--tinta); }
+.mov.ahora { background: var(--terracota); color: #fff; }
+
+/* ---------------------------------------------------------------- el cuaderno */
+.cuaderno { display: flex; flex-direction: column; gap: 26px; max-width: 1080px; margin: 0 auto; padding-block: 40px 90px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.portada-cuaderno { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; padding: 0 6px; }
+.portada-cuaderno h2 { font: 400 clamp(30px, 4vw, 44px)/1 var(--serif); }
+.portada-cuaderno h2 i { color: var(--pizarra); }
+.seccion { display: flex; flex-direction: column; gap: 14px; background: var(--hoja); border-radius: 18px; padding: clamp(18px, 3vw, 34px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 18px 40px -28px rgba(38, 57, 63, .45); min-width: 0; }
+.seccion h2 { font: 400 clamp(22px, 2.6vw, 30px)/1.1 var(--serif); }
+.seccion .lead { color: var(--tenue); max-width: 66ch; }
+.tabla { overflow-x: auto; border-radius: 12px; border: 1px solid var(--linea); }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 13px; }
+th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+th { font: 600 9.5px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); background: rgba(38, 57, 63, .03); }
+td:first-child, th:first-child { text-align: left; }
+td.g { color: var(--tenue); text-align: left; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--mono); }
+.chip { font: 600 11px/1 var(--sans); padding: 4px 8px; border-radius: 999px; }
+.chip.si { color: var(--bien); background: rgba(76, 133, 102, .12); }
+.chip.no { color: var(--aviso); background: rgba(168, 131, 63, .14); }
+.chip.falla { color: var(--mal); background: rgba(196, 103, 75, .12); }
+.grafica { width: 100%; overflow-x: auto; }
+.grafica svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.grafica text { fill: var(--tinta); font: 500 12px var(--sans); }
+.grafica .eje { fill: var(--tenue); font-family: var(--mono); font-size: 11px; }
+.metodos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.metodo { border: 1px solid var(--linea); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; background: rgba(255, 255, 255, .45); }
+.metodo h3 { font: 600 15px/1.3 var(--sans); }
+.metodo p { font-size: 14px; }
+.props { display: flex; flex-wrap: wrap; gap: 5px; }
+.props span { font: 500 11px/1 var(--mono); padding: 5px 7px; border-radius: 6px; background: rgba(95, 123, 134, .1); color: var(--pizarra); }
+.formula { font-family: var(--mono); font-size: 13px; background: rgba(38, 57, 63, .04); border-radius: 10px; padding: 10px 12px; overflow-x: auto; }
+.dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+ol.refs, ul.refs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--tenue); font-size: 13.5px; }
+.cierre { text-align: center; font: italic 400 15px/1.4 var(--serif); color: var(--tenue); padding-top: 10px; }
+
+/* ---------------------------------------------------------------- de pie: una sola columna */
+@media (max-width: 1060px) {
+  .escenario { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .columna.izq { grid-column: 1; grid-row: 1; }
+  .diorama { grid-column: 2; grid-row: 1 / span 2; }
+  .columna.der { grid-column: 1; grid-row: 2; }
+}
+@media (max-width: 760px) {
+  .cabecera { padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); padding-block: 28px 0; gap: 14px 20px; }
+  .secciones { margin-left: 0; width: 100%; flex-wrap: wrap; justify-content: center; border-radius: 20px; }
+  .secciones a { padding: 10px 13px; }
+  .escenario { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 18px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+  .columna.izq, .diorama, .columna.der { grid-column: 1; grid-row: auto; }
+  /* en el teléfono, primero la isla y luego los paneles; en partida, el rival en una tira arriba de tu isla */
+  .diorama { --L: min(400px, calc(100vw - 72px)); order: -1; }
+  .en-partida .columna.der { order: -2; }
+  .rival { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; padding: 12px; }
+  .rival .rotulo, .rival h2, #rivalMovs { grid-column: 2; }
+  .rival h2 { font-size: 19px; }
+  .isla-rival { grid-column: 1; grid-row: 1 / span 3; height: 92px; border-radius: 10px; }
+  .rival .nota { display: none; }
+  .relato h1 { font-size: 40px; }
+  .datos { max-width: none; }
+  .isla3d { width: calc(100% + 48px); margin-inline: -24px; height: min(100vw, 500px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nube, .flota { animation: none; }
+  .ficha, .ficha .sombra, .plataforma { transition-duration: .01s; }
+  .en-orden .ficha .tapa, .ficha.no-se-puede .tapa { animation: none; }
+}
+</style>
+
+<div class="cielo" aria-hidden="true">
+  <svg class="lejos" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <!-- islas lejanas, low-poly, casi del color del cielo -->
+    <g transform="translate(250 560)"><g class="flota" opacity=".55">
+      <polygon points="120,300 230,286 262,306 196,318" fill="#b9cdbf"/>
+      <polygon points="120,300 196,318 172,372" fill="#a9b9a6"/><polygon points="196,318 262,306 172,372" fill="#98a994"/>
+      <polygon points="150,300 162,268 174,300" fill="#9db5a2"/><polygon points="210,296 220,276 230,295" fill="#9db5a2"/>
+    </g></g>
+    <g class="flota" opacity=".45" style="animation-delay:-3s">
+      <polygon points="1180,210 1290,198 1318,214 1240,226" fill="#bccfc2"/>
+      <polygon points="1180,210 1240,226 1222,268" fill="#aab9a8"/><polygon points="1240,226 1318,214 1222,268" fill="#9aab98"/>
+      <rect x="1250" y="190" width="10" height="13" fill="#d9cdb4"/><polygon points="1248,191 1255,182 1262,191" fill="#c78c73"/>
+    </g>
+    <g class="flota" opacity=".35" style="animation-delay:-6s">
+      <polygon points="1010,640 1080,632 1096,644 1046,652" fill="#c2d3c7"/>
+      <polygon points="1010,640 1046,652 1036,684" fill="#b0beae"/><polygon points="1046,652 1096,644 1036,684" fill="#a3b2a1"/>
+    </g>
+    <g opacity=".5" fill="none" stroke="#5f7b86" stroke-width="1.2" stroke-linecap="round">
+      <path d="M318 168 q6 -5 12 0 q6 -5 12 0"/><path d="M352 186 q4 -3 8 0 q4 -3 8 0"/>
+    </g>
+  </svg>
+  <svg class="nube" viewBox="0 0 260 80" style="top:12%;width:260px;animation-duration:190s;animation-delay:-60s"><ellipse cx="80" cy="50" rx="70" ry="22"/><ellipse cx="140" cy="38" rx="56" ry="28"/><ellipse cx="190" cy="52" rx="56" ry="18"/></svg>
+  <svg class="nube" viewBox="0 0 260 80" style="top:38%;width:180px;opacity:.6;animation-duration:240s;animation-delay:-150s"><ellipse cx="80" cy="50" rx="70" ry="22"/><ellipse cx="140" cy="38" rx="56" ry="28"/><ellipse cx="190" cy="52" rx="56" ry="18"/></svg>
+  <svg class="nube" viewBox="0 0 260 80" style="top:70%;width:300px;opacity:.7;animation-duration:210s;animation-delay:-20s"><ellipse cx="80" cy="50" rx="70" ry="22"/><ellipse cx="140" cy="38" rx="56" ry="28"/><ellipse cx="190" cy="52" rx="56" ry="18"/></svg>
+</div>
+<div class="grano" aria-hidden="true"></div>
+<div class="marco" aria-hidden="true"></div>
+
+<div class="todo">
+  <header class="cabecera">
+    <div class="marca"><span class="sello" aria-hidden="true">t</span><div><b>Taquín</b><small>UN PEQUEÑO MUNDO EN ORDEN</small></div></div>
+    <nav class="secciones" aria-label="Secciones">
+      <a href="#/jugar" data-ir="jugar">Jugar</a>
+      <a href="#/resolver" data-ir="resolver">Resolver</a>
+      <a href="#/comparar" data-ir="comparar">Comparar</a>
+      <a href="#/aprender" data-ir="aprender">Aprender</a>
+      <a href="#/dos" data-ir="dos" id="tabDos">Dos jugadores</a>
+    </nav>
+  </header>
+
+  <main class="escenario" data-en="jugar resolver dos">
+    <div class="columna izq">
+      <section class="relato" data-en="jugar" aria-label="El juego">
+        <p class="kicker">— ordena el jardín</p>
+        <h1>Ocho piezas, <i>un hueco</i>.</h1>
+        <p class="objetivo">Desliza cada pieza hacia el hueco hasta dejarlas como en la meta. Solo se mueven las que están junto a él.</p>
+        <span id="pastilla" class="pastilla si">Solucionable</span>
+        <div class="fila">
+          <select id="dificultad" aria-label="Nivel de la mezcla">
+            <option value="6">Nivel I · 6 movimientos</option>
+            <option value="14" selected>Nivel II · 14</option>
+            <option value="22">Nivel III · 22</option>
+            <option value="28">Nivel IV · 28</option>
+            <option value="31">El peor caso · 31</option>
+            <option value="azar">Cualquiera al azar</option>
+          </select>
+          <button class="b principal" id="mezclar">Mezclar</button>
+          <button class="b" id="reiniciar">Ordenar</button>
+        </div>
+        <p class="nota" id="bolsa"></p>
+        <details class="escribir">
+          <summary>Más opciones</summary>
+          <label class="campo-linea" for="meta">Meta
+            <select id="meta">
+              <option value="123456780">1 2 3 / 4 5 6 / 7 8 ·</option>
+              <option value="012345678">· 1 2 / 3 4 5 / 6 7 8</option>
+              <option value="123804765">1 2 3 / 8 · 4 / 7 6 5 (espiral)</option>
+            </select>
+          </label>
+          <div class="fila">
+            <label class="oculto" for="escrito">Estado, 0 es el hueco</label>
+            <input type="text" id="escrito" value="" placeholder="Escribe un estado: 8 6 7 2 5 4 3 0 1" spellcheck="false" autocomplete="off">
+            <button class="b" id="poner">Poner</button>
+          </div>
+          <div class="error" id="errorEscrito"></div>
+        </details>
+      </section>
+
+      <section class="panel ayuda" data-en="resolver" aria-label="Resolver">
+        <span class="rotulo">Pide ayuda</span>
+        <h2>Que lo resuelva <i>un método</i></h2>
+        <select id="metodo" aria-label="Método de búsqueda"></select>
+        <button class="b principal" id="resolver">Resolver</button>
+        <p class="ya-ordenado" id="yaOrdenadoR" hidden>Tu tablero ya está ordenado: no hay nada que resolver. <button class="b mezclar-aqui">Mezclar uno</button></p>
+        <div id="resultado" class="cargando">Elige un método y toca Resolver: verás cuántos estados revisó y el camino que encontró.</div>
+      </section>
+
+      <section class="panel sala" data-en="dos" id="panelSala" aria-labelledby="salaTitulo">
+        <span class="rotulo">Dos jugadores · en tu red</span>
+        <h2 id="salaTitulo">Jugar con alguien</h2>
+        <div id="salaCuerpo"></div>
+      </section>
+    </div>
+
+    <section class="diorama" id="diorama" aria-label="Tablero">
+      <div class="marcador" id="marcador" hidden aria-live="off">
+        <span class="rotulo">Tu isla</span>
+        <span class="num" id="miTiempo" role="timer" aria-label="Tiempo que queda">3:00</span>
+        <span class="nota" id="misMovs">0 movimientos</span>
+      </div>
+      <div class="cuenta" id="cuenta" hidden aria-live="assertive"></div>
+      <div class="isla3d" id="isla3d" hidden>
+        <div class="vista3d" role="group" aria-label="Mover la isla">
+          <button class="b ic" data-vista="izq" aria-label="Girar la isla a la izquierda" title="Girar a la izquierda">⟲</button>
+          <button class="b ic" data-vista="der" aria-label="Girar la isla a la derecha" title="Girar a la derecha">⟳</button>
+          <button class="b ic" data-vista="alejar" aria-label="Alejar" title="Alejar">−</button>
+          <button class="b ic" data-vista="acercar" aria-label="Acercar" title="Acercar">+</button>
+          <button class="b" data-vista="inicial">Vista inicial</button>
+        </div>
+      </div>
+      <div class="mesa">
+        <div class="plataforma" id="plataforma">
+          <div class="losa" aria-hidden="true">
+            <div class="arriba"></div>
+            <div class="lado izq"></div><div class="lado der"></div>
+            <div class="frente">
+              <!-- la roca que cuelga: low-poly, en tonos de barro y piedra -->
+              <svg viewBox="0 0 400 210" preserveAspectRatio="none">
+                <polygon points="0,0 70,0 52,64" fill="#a58b6b"/><polygon points="70,0 150,0 108,96" fill="#b89f7d"/>
+                <polygon points="52,64 70,0 108,96" fill="#94795c"/><polygon points="150,0 230,0 196,128" fill="#a88e6d"/>
+                <polygon points="108,96 150,0 196,128" fill="#c2aa86"/><polygon points="230,0 320,0 268,104" fill="#b49a77"/>
+                <polygon points="196,128 230,0 268,104" fill="#977c5f"/><polygon points="320,0 400,0 346,58" fill="#a58b6b"/>
+                <polygon points="268,104 320,0 346,58" fill="#c0a884"/><polygon points="108,96 196,128 160,170" fill="#8d7458"/>
+                <polygon points="196,128 268,104 224,196" fill="#a2896a"/><polygon points="160,170 196,128 224,196" fill="#7f684f"/>
+                <polygon points="52,64 108,96 90,110" fill="#806a52"/><polygon points="268,104 346,58 300,120" fill="#8a7257"/>
+                <polygon points="174,170 190,210 206,180" fill="#c4674b" opacity=".75"/>
+              </svg>
+            </div>
+          </div>
+          <div class="tablero" id="tablero"></div>
+          <!-- el jardín: dos pinos, una casita y un arbusto en el borde; crecen con el tablero y no estorban a las casillas -->
+          <div class="adorno" style="--w:calc(var(--L) * .13);--a:calc(var(--L) * .19);left:calc(-1 * var(--m) + var(--L) * .01);top:calc(-1 * var(--m) - var(--a) + var(--L) * .012);width:var(--w);height:var(--a)" aria-hidden="true">
+            <svg viewBox="0 0 34 50"><polygon points="17,0 34,40 17,44" fill="#6f9480"/><polygon points="17,0 0,40 17,44" fill="#86a994"/><rect x="15" y="42" width="4" height="8" fill="#8a6f52"/></svg></div>
+          <div class="adorno" style="--w:calc(var(--L) * .095);--a:calc(var(--L) * .14);left:calc(-1 * var(--m) + var(--L) * .12);top:calc(-1 * var(--m) - var(--a) + var(--L) * .03);width:var(--w);height:var(--a)" aria-hidden="true">
+            <svg viewBox="0 0 34 50"><polygon points="17,0 34,40 17,44" fill="#7a9c87"/><polygon points="17,0 0,40 17,44" fill="#93b39e"/><rect x="15" y="42" width="4" height="8" fill="#8a6f52"/></svg></div>
+          <div class="adorno" style="--w:calc(var(--L) * .16);--a:calc(var(--L) * .138);right:calc(-1 * var(--m) + var(--L) * .02);top:calc(-1 * var(--m) - var(--a) + var(--L) * .02);width:var(--w);height:var(--a)" aria-hidden="true">
+            <svg viewBox="0 0 44 38"><rect x="6" y="16" width="32" height="22" fill="#efe6d2"/><rect x="6" y="16" width="32" height="22" fill="none" stroke="rgba(38,57,63,.25)"/>
+              <polygon points="2,17 22,2 42,17" fill="#c4674b"/><polygon points="22,2 42,17 22,17" fill="#a9573f"/><rect x="18" y="26" width="8" height="12" fill="#5f7b86"/></svg></div>
+          <div class="adorno" style="--w:calc(var(--L) * .1);--a:calc(var(--L) * .06);right:calc(-1 * var(--m) + var(--L) * .01);bottom:calc(-1 * var(--m) + var(--L) * .004);width:var(--w);height:var(--a)" aria-hidden="true">
+            <svg viewBox="0 0 30 18"><polygon points="0,18 8,4 18,0 30,18" fill="#8fae9a"/><polygon points="8,4 18,0 30,18 14,18" fill="#7a9c87"/></svg></div>
+        </div>
+      </div>
+      <p class="mensaje" id="mensaje" aria-live="polite"></p>
+    </section>
+
+    <div class="columna der">
+      <section class="panel" data-en="jugar" aria-label="Pistas y cómo se juega">
+        <details class="pistas" id="pistas">
+          <summary>Pistas: cuánto falta</summary>
+          <dl class="datos" aria-label="Cómo va el tablero">
+            <div style="display:contents" class="real"><dt>Movimientos que faltan</dt><dd id="h4">…</dd></div>
+            <dt>Manhattan</dt><dd id="h2">0</dd>
+            <dt>+ conflicto lineal</dt><dd id="h3">0</dd>
+            <dt>Fuera de lugar</dt><dd id="h1">0</dd>
+          </dl>
+        </details>
+        <span class="rotulo">Cómo se juega</span>
+        <p class="nota">Toca una pieza junto al hueco, o usa las flechas <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>: mueven la pieza hacia el hueco.</p>
+        <p class="nota solo-3d">Arrastra la isla para girarla; pellizca o usa + y − para acercarte; doble clic: vista inicial.</p>
+      </section>
+
+      <section class="panel" data-en="resolver" aria-label="La solución paso a paso">
+        <span class="rotulo">La solución, paso a paso</span>
+        <div id="reproductor" hidden>
+          <div class="repro">
+            <button class="b" id="pInicio" aria-label="Al inicio">⏮</button>
+            <button class="b" id="pAtras" aria-label="Un paso atrás">◀</button>
+            <button class="b principal" id="pPlay" aria-label="Reproducir">▶</button>
+            <button class="b" id="pAdelante" aria-label="Un paso adelante">▶|</button>
+            <button class="b" id="pFin" aria-label="Al final">⏭</button>
+            <label for="velocidad">Ritmo <input type="range" id="velocidad" min="1" max="20" value="6"></label>
+          </div>
+          <p class="nota num" id="paso">Paso 0 de 0</p>
+          <div class="movs" id="movs" aria-label="Movimientos"></div>
+        </div>
+        <p class="nota" id="sinCamino">Cuando un método encuentre el camino, aquí lo reproduces sobre tu isla, paso a paso.</p>
+      </section>
+
+      <aside class="panel rival" data-en="dos" id="rival" hidden aria-label="Tu rival">
+        <span class="rotulo">Tu rival</span>
+        <h2 id="rivalNombre">—</h2>
+        <div class="isla-rival" id="islaRival" hidden><div class="niebla" aria-hidden="true"></div></div>
+        <p class="num" id="rivalMovs">0 movimientos</p>
+        <p class="nota">Su isla está entre la niebla y sus fichas no tienen número: ves que se mueve, no cómo lo resuelve.</p>
+      </aside>
+
+      <section class="panel" data-en="dos" id="comoDos" aria-label="Cómo funciona">
+        <span class="rotulo">Cómo funciona</span>
+        <ol class="pasos">
+          <li>Uno crea la sala y le pasa el código al otro.</li>
+          <li>Los dos resuelven el mismo tablero, al mismo tiempo.</li>
+          <li>La isla del rival se ve entre la niebla y con fichas sin número: ves que se mueve, no cómo.</li>
+          <li>Gana quien lo complete primero. Si se acaba el tiempo, gana quien quedó más cerca de la meta.</li>
+        </ol>
+      </section>
+    </div>
+  </main>
+
+
+  <div class="cuaderno" data-en="comparar">
+    <section class="seccion">
+      <span class="rotulo">Comparación</span>
+      <h2>Quince métodos, el mismo tablero</h2>
+      <p class="lead">Corre los quince sobre tu tablero de ahora. La gráfica usa escala logarítmica: cada raya es diez veces más nodos que la anterior.</p>
+      <p class="tablero-actual">Tu tablero de ahora: <b class="num" id="tableroActual"></b> · <a href="#/jugar">cambiarlo en Jugar</a></p>
+      <div class="fila"><button class="b principal" id="todos">Comparar los quince</button><span class="nota" id="progreso"></span></div>
+      <p class="ya-ordenado" id="yaOrdenado" hidden>Tu tablero ya está ordenado: no hay nada que buscar y todos darían 0. <button class="b mezclar-aqui">Mezclar uno</button></p>
+      <div class="tabla"><table>
+        <thead><tr><th>Método</th><th>Familia</th><th>Movimientos</th><th>¿Óptimo?</th><th>Nodos expandidos</th><th>Frontera máx.</th><th>Memoria</th><th>Tiempo</th></tr></thead>
+        <tbody id="filas"><tr><td colspan="8" class="g">Todavía no se comparan. Toca «Comparar los quince».</td></tr></tbody>
+      </table></div>
+      <ul class="refs" id="notas" hidden></ul>
+      <div class="grafica" id="grafica"></div>
+    </section>
+  </div>
+
+  <div class="cuaderno" data-en="aprender">
+    <div class="portada-cuaderno"><span class="rotulo">El cuaderno</span><h2>Cómo se busca <i>el orden</i></h2>
+      <p class="nota">Puzzle Nº 001 · 3 × 3 · 181 440 estados · 31 movimientos como máximo</p></div>
+    <nav class="indice" aria-label="En esta sección">
+      <button class="b" data-a="aprParidad">¿Tiene solución?</button>
+      <button class="b" data-a="aprMetodos">Los métodos</button>
+      <button class="b" data-a="aprHeur">Las heurísticas</button>
+      <button class="b" data-a="aprMapa">El mapa completo</button>
+      <button class="b" data-a="aprRefs">Referencias</button>
+    </nav>
+    <section class="seccion" id="aprParidad">
+      <span class="rotulo">Antes de buscar</span>
+      <h2>¿Tiene solución?</h2>
+      <div class="dos">
+        <div class="metodo">
+          <h3>La paridad de las inversiones</h3>
+          <p>Lee las fichas de izquierda a derecha y de arriba abajo, sin el hueco. Una <b>inversión</b> es una pareja donde la ficha mayor va antes que la menor. En un tablero de ancho impar, deslizar una ficha a los lados no cambia el orden, y deslizarla arriba o abajo la brinca sobre otras dos: las inversiones cambian en 0 o en ±2. La paridad nunca cambia.</p>
+          <p>Por eso un estado llega a la meta solo si los dos tienen inversiones de la misma paridad. De las 9! = 362 880 posiciones, exactamente la mitad (181 440) tienen solución.</p>
+        </div>
+        <div class="metodo">
+          <h3>Ejemplo</h3>
+          <div class="formula">8 6 7 / 2 5 4 / 3 · 1<br>8 6 7 2 5 4 3 1 → 7+5+5+1+3+2+1 = 24 inversiones (par)</div>
+          <p>La meta 1 2 3 / 4 5 6 / 7 8 · tiene 0 inversiones, también par: tiene solución. De hecho es uno de los dos estados más lejanos, a 31 movimientos.</p>
+          <p class="nota">Si cambias dos fichas cualquiera de lugar, la paridad se voltea y el tablero deja de tener solución. La página lo detecta y no deja correr la búsqueda.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" id="aprMetodos">
+      <span class="rotulo">Los métodos</span>
+      <h2>Cómo funciona cada uno</h2>
+      <p class="lead">b es el factor de ramificación: en el 8-puzzle el hueco tiene 2, 3 o 4 vecinos según esté en una esquina, una orilla o el centro; en promedio 24/9 ≈ 2.67, o 1.67 si no se regresa al estado anterior. d es la profundidad de la solución y m la profundidad máxima del árbol.</p>
+      <div class="metodos" id="teoria"></div>
+    </section>
+
+    <section class="seccion" id="aprHeur">
+      <span class="rotulo">Las heurísticas</span>
+      <h2>Adivinar lo que falta, sin pasarse</h2>
+      <p class="lead">Una heurística es <b>admisible</b> si nunca sobrestima los movimientos que faltan; con una admisible, A* e IDA* encuentran la solución más corta. Esta página las revisó contra la distancia real de los 181 440 estados.</p>
+      <div class="metodos" id="heuristicas"></div>
+    </section>
+
+    <section class="seccion" id="aprMapa">
+      <span class="rotulo">El mapa completo</span>
+      <h2>Todos los estados posibles</h2>
+      <p class="lead" id="espacioTexto">Calculando…</p>
+      <div class="grafica" id="histograma"></div>
+      <div class="fila" id="lejanos"></div>
+    </section>
+
+    <section class="seccion" id="aprRefs">
+      <span class="rotulo">Referencias</span>
+      <h2>De dónde sale todo esto</h2>
+      <ol class="refs">
+        <li>Russell, S. y Norvig, P. <i>Inteligencia artificial: un enfoque moderno</i>, cap. 3 (búsqueda sin información y con información; el 8-puzzle como ejemplo).</li>
+        <li>Korf, R. E. (1985). Depth-first iterative-deepening: an optimal admissible tree search. <i>Artificial Intelligence</i>, 27(1), 97–109 (IDDFS e IDA*).</li>
+        <li>Hansson, O., Mayer, A. y Yung, M. (1992). Criticizing solutions to relaxed models yields powerful admissible heuristics. <i>Information Sciences</i>, 63(3) (conflicto lineal).</li>
+        <li>Culberson, J. y Schaeffer, J. (1998). Pattern databases. <i>Computational Intelligence</i>, 14(3) (bases de datos de patrones).</li>
+        <li>Reinefeld, A. (1993). Complete solution of the eight-puzzle and the benefit of node ordering in IDA*. <i>IJCAI-93</i> (los 181 440 estados y el máximo de 31).</li>
+        <li>Kirkpatrick, S., Gelatt, C. D. y Vecchi, M. P. (1983). Optimization by simulated annealing. <i>Science</i>, 220 (recocido simulado).</li>
+        <li><a href="https://courses.cs.washington.edu/courses/cse473/15au/slides/03c-heuristics-473.pdf">Univ. de Washington, CSE 473: heurísticas y bases de patrones</a> · <a href="https://courses.cs.cornell.edu/cs472/2007fa/lectures/03-informed_search.pdf">Cornell, CS 472: búsqueda informada</a> · <a href="https://doaj.org/article/eeadd45bdfba4c6489dd2a676d56d658">Bulletin of the National Research Centre (2024): BFS, DFS y A* en el 8-puzzle</a> · <a href="https://www.geeksforgeeks.org/?p=133336">Cómo saber si un 8-puzzle tiene solución</a></li>
+      </ol>
+    </section>
+    <p class="cierre">Un pequeño mundo, en orden.</p>
+  </div>
+</div>
