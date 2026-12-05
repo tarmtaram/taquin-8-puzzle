@@ -6,21 +6,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: un escenario a pantalla completa con una isla-jardín flotante que lleva el tablero (WebGL; CSS 3D si no hay), el
-   relato a la izquierda y la ayuda a la derecha; debajo, «el cuaderno» en hojas de papel sobre el mismo cielo.
-   Un solo mundo de día: no hay versión oscura a propósito (los colores se fijan todos aquí). */
 :root {
-  --cielo: #cddcd3;        /* el cielo salvia */
-  --bruma: #eef0e7;        /* el horizonte */
-  --papel: #f6f1e5;        /* marfil: hojas y fichas */
+  --cielo: #cddcd3;
+  --bruma: #eef0e7;
+  --papel: #f6f1e5;
   --crema: #e9dfc8;
-  --tinta: #26393f;        /* pizarra muy oscura: texto */
-  --pizarra: #5f7b86;      /* azul grisáceo */
+  --tinta: #26393f;
+  --pizarra: #5f7b86;
   --menta: #b6d0bf;
   --musgo: #7e9f8a;
   --terracota: #c4674b;
   --ocre: #c39b55;
-  /* Los que usan las gráficas y la tabla (el script los nombra). */
   --hoja: #fbf8f1;
   --tenue: #66797d;
   --linea: rgba(38, 57, 63, .16);
@@ -44,7 +40,6 @@ a { color: var(--tinta); }
 .rotulo { font: 600 10.5px/1.4 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--tenue); }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* ---------------------------------------------------------------- el cielo (decorado, no se toca) */
 .cielo { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
   background: radial-gradient(120% 80% at 70% 105%, var(--bruma) 0%, transparent 60%), linear-gradient(180deg, #c3d5cb 0%, var(--cielo) 45%, #e3e8de 100%); }
 .cielo svg.lejos { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -57,7 +52,6 @@ a { color: var(--tinta); }
 .marco { position: fixed; z-index: 2; pointer-events: none; border: 1px solid rgba(38, 57, 63, .14);
   inset: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
 
-/* ---------------------------------------------------------------- la cabecera */
 .todo { position: relative; z-index: 3; }
 .cabecera { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 40px; padding-block: 34px 0;
   padding-left: max(40px, env(safe-area-inset-left, 0px)); padding-right: max(40px, env(safe-area-inset-right, 0px)); }
@@ -72,7 +66,6 @@ a { color: var(--tinta); }
 .enlace { font: 600 12px/1 var(--sans); letter-spacing: .06em; text-decoration: none; border-bottom: 1px solid var(--linea); padding-bottom: 3px; }
 .enlace:hover { border-color: var(--terracota); color: var(--terracota); }
 
-/* ---------------------------------------------------------------- controles discretos */
 select, input[type=text] { font: 500 13px/1.2 var(--sans); color: var(--tinta); background: rgba(251, 248, 241, .72);
   border: 1px solid var(--linea); border-radius: 999px; padding: 9px 14px; min-height: 38px; max-width: 100%; }
 select { padding-right: 30px; }
@@ -87,7 +80,6 @@ button.b:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 2px solid var(--terracota); outline-offset: 3px; }
 .fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-/* ---------------------------------------------------------------- el escenario */
 .escenario { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 300px); gap: 24px 40px; align-items: center;
   min-height: min(860px, calc(100vh - 90px)); padding-block: 10px 30px;
   padding-left: max(40px, env(safe-area-inset-left, 0px)); padding-right: max(40px, env(safe-area-inset-right, 0px)); }
@@ -111,18 +103,14 @@ details.escribir[open] summary::before { content: '− '; }
 details.escribir .fila { margin-top: 10px; }
 .error { color: var(--mal); font-size: 13px; min-height: 1.3em; }
 
-/* ---------------------------------------------------------------- la isla en 3D de verdad (WebGL, isla3d.js) */
 .isla3d { position: relative; width: 100%; height: clamp(380px, 68vh, 660px); }
 .isla3d[hidden] { display: none; }
 .isla3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent;
-  /* las orillas se desvanecen: una nube que pasa por el borde no se corta en seco */
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 78%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 78%, transparent 100%); }
 .vista3d { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 6px; z-index: 1; }
 .vista3d button.b { min-height: 34px; padding: 8px 12px; font-size: 12px; background: rgba(251, 248, 241, .8); }
 .vista3d button.b.ic { width: 34px; padding: 0; font: 500 15px/1 var(--mono); }
-/* con WebGL, la isla de CSS se queda solo para el teclado y los lectores de pantalla (sus botones son las fichas) */
 .diorama.con-3d .mesa { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; }
-/* ---------------------------------------------------------------- dos jugadores en la red (partida.js) */
 .marcador, .rival, .velo, .cuenta { display: flex; }
 .marcador[hidden], .rival[hidden], .velo[hidden], .cuenta[hidden], .isla-rival[hidden] { display: none; }
 .marcador { align-items: baseline; justify-content: center; gap: 14px; flex-wrap: wrap; }
@@ -138,8 +126,7 @@ details.escribir .fila { margin-top: 10px; }
 .isla-rival .niebla { position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: radial-gradient(ellipse 70% 65% at 50% 55%, rgba(246, 241, 229, .12), rgba(205, 220, 211, .7) 80%); }
 .en-partida #comoDos { display: none; }
-.en-partida .datos { visibility: hidden; }         /* la distancia exacta resolvería la partida sola */
-/* durante una partida solo se queda en «Dos jugadores» */
+.en-partida .datos { visibility: hidden; }
 .en-partida .secciones a:not([data-ir="dos"]) { opacity: .35; pointer-events: none; }
 .velo { position: fixed; inset: 0; z-index: 20; align-items: center; justify-content: center; padding: 16px;
   background: rgba(38, 57, 63, .3); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
@@ -177,7 +164,6 @@ table.resultados tr.gano td { background: rgba(76, 133, 102, .1); font-weight: 6
 .solo-3d { display: none; }
 .con-3d .solo-3d { display: block; }
 
-/* ---------------------------------------------------------------- las secciones (Jugar, Resolver, Comparar, Aprender, Dos jugadores) */
 .fuera { display: none !important; }
 .secciones { margin-left: auto; display: flex; gap: 2px; padding: 4px; border-radius: 999px; max-width: 100%; overflow-x: auto; scrollbar-width: none;
   background: rgba(251, 248, 241, .6); border: 1px solid rgba(255, 255, 255, .75); }
@@ -205,16 +191,15 @@ details.pistas .datos { margin-top: 12px; }
 ol.pasos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--tenue); }
 .cuaderno { padding-block: 30px 90px; }
 
-/* ---------------------------------------------------------------- la isla con el tablero (CSS 3D: si no hay WebGL) */
 .diorama { --L: min(430px, calc(100vw - 64px)); position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
 .mesa { width: var(--L); height: calc(var(--L) * 1.24); perspective: 1700px; perspective-origin: 50% 10%; display: flex; justify-content: center; padding-top: calc(var(--L) * .1); }
 .plataforma {
-  --p: calc(var(--L) * .062);                       /* margen de la losa alrededor de las casillas */
-  --g: calc(var(--L) * .026);                       /* entre casillas */
-  --t: calc((var(--L) - 2 * var(--p) - 2 * var(--g)) / 3);   /* una ficha */
-  --h: calc(var(--t) * .17);                        /* lo alto de una ficha */
-  --D: calc(var(--L) * .11);                        /* el grueso de la losa */
-  --m: calc(var(--L) * .07);                        /* el borde de jardín */
+  --p: calc(var(--L) * .062);
+  --g: calc(var(--L) * .026);
+  --t: calc((var(--L) - 2 * var(--p) - 2 * var(--g)) / 3);
+  --h: calc(var(--t) * .17);
+  --D: calc(var(--L) * .11);
+  --m: calc(var(--L) * .07);
   position: relative; width: var(--L); height: var(--L); transform-style: preserve-3d;
   transform: rotateX(28deg); transition: transform .9s var(--suave);
 }
@@ -222,7 +207,7 @@ ol.pasos { margin: 0; padding-left: 20px; display: flex; flex-direction: column;
 .losa .arriba { position: absolute; inset: 0; border-radius: 22px;
   background: radial-gradient(90% 90% at 30% 20%, #cfe2d4 0%, var(--menta) 55%, #a7c4b1 100%); box-shadow: inset 0 0 0 1px rgba(38, 57, 63, .08); }
 .losa .arriba::after { content: ''; position: absolute; inset: calc(var(--m) * .55); border-radius: 18px; background: #e8dcc2;
-  box-shadow: inset 0 0 0 1px rgba(110, 90, 60, .12); }     /* el patio de grava donde va el tablero */
+  box-shadow: inset 0 0 0 1px rgba(110, 90, 60, .12); }
 .losa .frente { position: absolute; left: 22px; right: 22px; top: calc(100% - 1px); height: var(--D); transform-origin: top; transform: rotateX(-90deg);
   background: linear-gradient(180deg, #9fbda9 0 18%, #c9b28b 18% 42%, #b39874 42% 100%); }
 .losa .frente svg { position: absolute; left: 50%; top: calc(100% - 1px); width: 92%; height: calc(var(--L) * .62); transform: translateX(-50%); overflow: visible; }
@@ -243,7 +228,7 @@ ol.pasos { margin: 0; padding-left: 20px; display: flex; flex-direction: column;
   box-shadow: inset 0 0 0 1px rgba(110, 90, 60, .14); display: grid; place-items: center;
   font: 400 calc(var(--t) * .46)/1 var(--serif); color: var(--tinta); font-variation-settings: 'opsz' 144; }
 .ficha .tapa::after { content: ''; position: absolute; right: 11%; top: 11%; width: 7%; height: 7%; border-radius: 50%; background: var(--musgo); opacity: 0; transition: opacity .3s; }
-.ficha.bien .tapa::after { opacity: .9; }             /* en su lugar: una semillita verde (además lo dice el número de la meta) */
+.ficha.bien .tapa::after { opacity: .9; }
 .ficha .canto { position: absolute; background: #d9cdb2; }
 .ficha .canto.frente { left: 6%; right: 6%; top: calc(100% - 1px); height: var(--h); transform-origin: top; transform: rotateX(90deg); background: #d3c5a7; }
 .ficha .canto.izq { top: 6%; bottom: 6%; width: var(--h); right: calc(100% - 1px); transform-origin: right; transform: rotateY(90deg); backface-visibility: hidden; }
@@ -263,7 +248,6 @@ ol.pasos { margin: 0; padding-left: 20px; display: flex; flex-direction: column;
 .en-orden .ficha .tapa { animation: ola .9s var(--suave) both; animation-delay: calc(var(--k) * 70ms); }
 @keyframes ola { 40% { transform: translateZ(calc(var(--h) * 2.4)); } }
 
-/* lo que vive en el jardín: de pie sobre la losa, sin recibir clics */
 .adorno { position: absolute; pointer-events: none; transform-origin: bottom center; transform: rotateX(-90deg); }
 .adorno svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
@@ -271,7 +255,6 @@ ol.pasos { margin: 0; padding-left: 20px; display: flex; flex-direction: column;
 .pie-tablero { font: 500 11.5px/1.5 var(--sans); color: var(--tenue); text-align: center; letter-spacing: .02em; }
 .pie-tablero kbd { font: 500 11px/1 var(--mono); border: 1px solid var(--linea); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; background: rgba(251, 248, 241, .6); }
 
-/* ---------------------------------------------------------------- la ayuda: resolver y reproducir */
 .ayuda { display: flex; flex-direction: column; gap: 14px; align-self: center; padding: 20px; border-radius: 18px;
   background: rgba(251, 248, 241, .62); border: 1px solid rgba(255, 255, 255, .7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); min-width: 0; }
 .ayuda h2 { font: 400 22px/1.15 var(--serif); }
@@ -293,7 +276,6 @@ ol.pasos { margin: 0; padding-left: 20px; display: flex; flex-direction: column;
 .mov.hecho { color: var(--tinta); }
 .mov.ahora { background: var(--terracota); color: #fff; }
 
-/* ---------------------------------------------------------------- el cuaderno */
 .cuaderno { display: flex; flex-direction: column; gap: 26px; max-width: 1080px; margin: 0 auto; padding-block: 40px 90px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .portada-cuaderno { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; padding: 0 6px; }
@@ -330,7 +312,6 @@ td.num { font-family: var(--mono); }
 ol.refs, ul.refs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--tenue); font-size: 13.5px; }
 .cierre { text-align: center; font: italic 400 15px/1.4 var(--serif); color: var(--tenue); padding-top: 10px; }
 
-/* ---------------------------------------------------------------- de pie: una sola columna */
 @media (max-width: 1060px) {
   .escenario { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .columna.izq { grid-column: 1; grid-row: 1; }
@@ -343,7 +324,6 @@ ol.refs, ul.refs { margin: 0; padding-left: 20px; display: flex; flex-direction:
   .secciones a { padding: 10px 13px; }
   .escenario { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 18px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
   .columna.izq, .diorama, .columna.der { grid-column: 1; grid-row: auto; }
-  /* en el teléfono, primero la isla y luego los paneles; en partida, el rival en una tira arriba de tu isla */
   .diorama { --L: min(400px, calc(100vw - 72px)); order: -1; }
   .en-partida .columna.der { order: -2; }
   .rival { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; padding: 12px; }
@@ -364,7 +344,6 @@ ol.refs, ul.refs { margin: 0; padding-left: 20px; display: flex; flex-direction:
 
 <div class="cielo" aria-hidden="true">
   <svg class="lejos" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-    <!-- islas lejanas, low-poly, casi del color del cielo -->
     <g transform="translate(250 560)"><g class="flota" opacity=".55">
       <polygon points="120,300 230,286 262,306 196,318" fill="#b9cdbf"/>
       <polygon points="120,300 196,318 172,372" fill="#a9b9a6"/><polygon points="196,318 262,306 172,372" fill="#98a994"/>
@@ -478,7 +457,6 @@ ol.refs, ul.refs { margin: 0; padding-left: 20px; display: flex; flex-direction:
             <div class="arriba"></div>
             <div class="lado izq"></div><div class="lado der"></div>
             <div class="frente">
-              <!-- la roca que cuelga: low-poly, en tonos de barro y piedra -->
               <svg viewBox="0 0 400 210" preserveAspectRatio="none">
                 <polygon points="0,0 70,0 52,64" fill="#a58b6b"/><polygon points="70,0 150,0 108,96" fill="#b89f7d"/>
                 <polygon points="52,64 70,0 108,96" fill="#94795c"/><polygon points="150,0 230,0 196,128" fill="#a88e6d"/>
@@ -492,7 +470,6 @@ ol.refs, ul.refs { margin: 0; padding-left: 20px; display: flex; flex-direction:
             </div>
           </div>
           <div class="tablero" id="tablero"></div>
-          <!-- el jardín: dos pinos, una casita y un arbusto en el borde; crecen con el tablero y no estorban a las casillas -->
           <div class="adorno" style="--w:calc(var(--L) * .13);--a:calc(var(--L) * .19);left:calc(-1 * var(--m) + var(--L) * .01);top:calc(-1 * var(--m) - var(--a) + var(--L) * .012);width:var(--w);height:var(--a)" aria-hidden="true">
             <svg viewBox="0 0 34 50"><polygon points="17,0 34,40 17,44" fill="#6f9480"/><polygon points="17,0 0,40 17,44" fill="#86a994"/><rect x="15" y="42" width="4" height="8" fill="#8a6f52"/></svg></div>
           <div class="adorno" style="--w:calc(var(--L) * .095);--a:calc(var(--L) * .14);left:calc(-1 * var(--m) + var(--L) * .12);top:calc(-1 * var(--m) - var(--a) + var(--L) * .03);width:var(--w);height:var(--a)" aria-hidden="true">
@@ -648,11 +625,9 @@ ol.refs, ul.refs { margin: 0; padding-left: 20px; display: flex; flex-direction:
 <script src="three.min.js"></script>
 <script src="isla3d.js"></script>
 <script id="motor">
-/*MOTOR*/
 </script>
 <script>
 'use strict';
-// ------------------------------------------------------------------ el trabajador (las búsquedas, sin trabar la página)
 const codigoTrabajador = document.getElementById('motor').textContent + `
 self.onmessage = function (e) {
   const m = e.data;
@@ -677,12 +652,11 @@ function nuevoTrabajador() {
 nuevoTrabajador();
 let pedido = 0;
 
-// ------------------------------------------------------------------ estado de la página
 const $ = id => document.getElementById(id);
 const fmt = n => n == null ? '—' : Number(n).toLocaleString('es-MX');
 let meta = '123456780';
 let estado = '813402765';
-let tabla = null;   // distancia real de cada estado (para la meta elegida)
+let tabla = null;    
 
 const FAMILIA = { 'Sin información': 'Sin información', 'Con heurística': 'Con heurística', 'Búsqueda local': 'Local' };
 (function llenarMetodos() {
@@ -695,10 +669,7 @@ const FAMILIA = { 'Sin información': 'Sin información', 'Con heurística': 'Co
   sel.value = 'a3';
 })();
 
-// ------------------------------------------------------------------ el tablero
 const fichas = [];
-// Presentación (20 oct 2026): cada ficha es un bloque (tapa, cantos y sombra) sobre la losa; las casillas son
-// pozos fijos. La lógica es la misma: tocar(v) decide si se mueve.
 (function armarTablero() {
   const t = $('tablero');
   for (let i = 0; i < 9; i++) {
@@ -722,8 +693,6 @@ const fichas = [];
   }
 })();
 
-// La isla en 3D (WebGL, isla3d.js). Si el navegador no puede, se queda la de CSS. Un toque en 3D pasa por el
-// mismo botón de la ficha, así que la lógica no cambia.
 let isla = null;
 (function armarIsla3D() {
   if (!window.Isla3D) return;
@@ -738,7 +707,6 @@ let isla = null;
   }
 })();
 
-// Una pieza que no está junto al hueco: dice que no con la cabeza (el estado no cambia).
 let avisoMensaje = null;
 function decirMensaje(texto, ms) {
   $('mensaje').textContent = texto;
@@ -754,7 +722,6 @@ function rechazar(b) {
   decirMensaje('Esa pieza no está junto al hueco.', 1600);
 }
 
-// Al llegar a la meta: una ola por las fichas y el aviso.
 let olaReloj = null;
 function alCambiarEstado(antes, s) {
   if (s === meta && antes !== meta) {
@@ -793,7 +760,6 @@ function pintarTablero(s) {
   const p = $('pastilla');
   p.className = 'pastilla ' + (ok ? 'si' : 'no');
   p.textContent = (ok ? 'Solucionable · ' : 'Sin solución · ') + inversiones(s) + ' inversiones (' + (inversiones(s) % 2 ? 'impar' : 'par') + ')';
-  // Ya ordenado: buscar no tiene sentido (todos dan 0); se avisa y se ofrece mezclar ahí mismo.
   const ordenado = s === meta;
   $('resolver').disabled = !ok || ordenado;
   $('todos').disabled = !ok || ordenado;
@@ -803,7 +769,7 @@ function pintarTablero(s) {
 }
 
 function ponerEstado(s, conservarSolucion) {
-  if (window.Partida && !Partida.permite(estado, s)) return;   // en una partida en red solo valen movimientos legales
+  if (window.Partida && !Partida.permite(estado, s)) return;    
   const antes = estado;
   estado = s;
   if (!conservarSolucion) detener(true);
@@ -821,9 +787,8 @@ function tocar(v) {
 
 document.addEventListener('keydown', e => {
   if (e.target.matches('input, select, textarea')) return;
-  if (!CON_ISLA.includes(document.body.dataset.vista)) return;   // en Comparar y Aprender la isla no se ve
+  if (!CON_ISLA.includes(document.body.dataset.vista)) return;    
   const z = estado.indexOf('0');
-  // La flecha mueve la ficha en esa dirección: hacia arriba entra la de abajo del hueco.
   const d = { ArrowUp: 3, ArrowDown: -3, ArrowLeft: 1, ArrowRight: -1 }[e.key];
   if (d === undefined) return;
   if (window.Partida && Partida.avisoBloqueo()) { e.preventDefault(); return; }
@@ -833,9 +798,6 @@ document.addEventListener('keydown', e => {
   ponerEstado(cambia(estado, z, t));
 });
 
-// ------------------------------------------------------------------ mezclar, escribir, meta
-// Sin repetir (20 oct 2026): cada nivel saca de una «bolsa» con todos sus tableros y no repite uno hasta haberlos
-// dado todos. Se recuerda en este navegador, para que al volver a abrir la página no salgan los mismos.
 const BOLSAS = new Map();
 function sacarDeLaBolsa(clave, lista) {
   let vistos = BOLSAS.get(clave);
@@ -864,7 +826,7 @@ function mezclar() {
     : 'Te quedan ' + fmt(r.nuevos) + ' tableros nuevos de ' + fmt(r.total) + ' en este nivel.';
 }
 $('mezclar').addEventListener('click', mezclar);
-for (const b of document.querySelectorAll('.mezclar-aqui')) b.addEventListener('click', mezclar);   // con el nivel elegido en Jugar
+for (const b of document.querySelectorAll('.mezclar-aqui')) b.addEventListener('click', mezclar);    
 $('reiniciar').addEventListener('click', () => ponerEstado(meta));
 $('poner').addEventListener('click', () => {
   const t = $('escrito').value.replace(/[^0-8]/g, '');
@@ -881,17 +843,14 @@ $('meta').addEventListener('change', () => {
   setTimeout(() => { tabla = tablaExacta(meta); pintarEspacio(); pintarTablero(estado); }, 30);
 });
 
-// ------------------------------------------------------------------ resolver uno
 let solucion = null, paso = 0, reloj = null;
 
 function flecha(a, b) {
-  // La ficha que se movió y hacia dónde.
   const za = a.indexOf('0'), zb = b.indexOf('0');
   const ficha = a[zb];
   return ficha + ({ '-3': '↓', '3': '↑', '-1': '→', '1': '←' })[zb - za];
 }
 
-// Una búsqueda a la vez: empezar una cancela la otra y deja sus botones como estaban.
 function cancelarComparacion() {
   if (!$('todos').disabled || !$('progreso').textContent.startsWith('Corriendo')) return;
   $('progreso').textContent = 'Se canceló la comparación.';
@@ -991,7 +950,6 @@ $('pFin').addEventListener('click', () => { detener(false); irA(solucion.length 
 $('pAtras').addEventListener('click', () => { detener(false); irA(paso - 1); });
 $('pAdelante').addEventListener('click', () => { detener(false); irA(paso + 1); });
 
-// ------------------------------------------------------------------ comparar todos
 let filas = [];
 $('todos').addEventListener('click', () => {
   cancelarResolver();
@@ -1072,7 +1030,6 @@ function alMensaje(e) {
   }
 }
 
-// ------------------------------------------------------------------ el espacio de estados
 function pintarEspacio() {
   const d = distribucion(meta);
   const pico = d.cuenta.indexOf(Math.max(...d.cuenta));
@@ -1105,7 +1062,6 @@ function pintarEspacio() {
   }
 }
 
-// ------------------------------------------------------------------ la teoría
 const TEORIA = [
   ['Anchura (BFS)', 'Revisa el tablero por capas: primero todo lo que está a 1 movimiento, luego a 2, y así. Usa una cola y una lista de estados vistos.', ['completo', 'óptimo', 'tiempo O(b^d)', 'memoria O(b^d)']],
   ['Profundidad (DFS)', 'Se va por una rama hasta el fondo antes de probar otra. Con lista de vistos termina, porque el espacio es finito, pero el camino que encuentra suele tener decenas de miles de movimientos.', ['completo (con vistos)', 'no óptimo', 'tiempo O(b^m)', 'memoria O(b·m)']],
@@ -1144,14 +1100,11 @@ const HEUR = [
   }
 })();
 
-// ------------------------------------------------------------------ las secciones
-// Una sola página con cinco secciones; cada una tiene su dirección (#/jugar, #/resolver…), así funcionan los
-// botones de atrás y adelante del navegador. La isla y el tablero son los mismos en Jugar, Resolver y Dos jugadores.
 const VISTAS = ['jugar', 'resolver', 'comparar', 'aprender', 'dos'];
 const CON_ISLA = ['jugar', 'resolver', 'dos'];
 function verSeccion(v) {
   if (!VISTAS.includes(v)) v = 'jugar';
-  if (window.Partida && Partida.enJuego() && v !== 'dos') { location.replace('#/dos'); return; }   // en partida no se sale
+  if (window.Partida && Partida.enJuego() && v !== 'dos') { location.replace('#/dos'); return; }    
   const antes = document.body.dataset.vista;
   document.body.dataset.vista = v;
   for (const e of document.querySelectorAll('[data-en]')) e.classList.toggle('fuera', !e.dataset.en.split(' ').includes(v));
@@ -1167,7 +1120,6 @@ window.addEventListener('hashchange', () => verSeccion(vistaDeLaDireccion()));
 for (const b of document.querySelectorAll('.indice [data-a]')) b.addEventListener('click', () => $(b.dataset.a).scrollIntoView({ behavior: 'smooth', block: 'start' }));
 verSeccion(vistaDeLaDireccion());
 
-// ------------------------------------------------------------------ arranque
 ponerEstado(estado);
 setTimeout(() => {
   tabla = tablaExacta(meta);

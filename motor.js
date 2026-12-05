@@ -1,5 +1,3 @@
-// Motor del 8-puzzle: todos los métodos de búsqueda. Se usa dentro de un Web Worker en la página
-// y en Node para las pruebas (module.exports al final).
 'use strict';
 
 const VECINOS = [[1, 3], [0, 2, 4], [1, 5], [0, 4, 6], [1, 3, 5, 7], [2, 4, 8], [3, 7], [4, 6, 8], [5, 7]];
@@ -15,17 +13,14 @@ function hijos(s) {
   return VECINOS[z].map(t => cambia(s, z, t));
 }
 
-// ------------------------------------------------------------------ solucionable
 function inversiones(s) {
   const f = s.replace('0', '');
   let n = 0;
   for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) if (f[i] > f[j]) n++;
   return n;
 }
-// En 3×3 (ancho impar) mover una ficha nunca cambia la paridad de las inversiones.
 function solucionable(s, meta) { return inversiones(s) % 2 === inversiones(meta) % 2; }
 
-// ------------------------------------------------------------------ heurísticas
 function posiciones(meta) {
   const p = new Array(9);
   for (let i = 0; i < 9; i++) p[+meta[i]] = i;
@@ -49,9 +44,6 @@ function hManhattan(s, P) {
   return d;
 }
 
-// Conflicto lineal (Hansson, Mayer y Yung, 1991): en cada fila (y columna), las fichas que ya están en su fila
-// meta pero en orden invertido tienen que salirse para dejar pasar a otra. Se suma 2 por cada ficha que hay que
-// sacar: (cuántas hay) − (la subsecuencia creciente más larga). Así es admisible (contar 2 por cada PAREJA no lo es).
 function lisLargo(a) {
   const d = [];
   for (const x of a) {
@@ -82,8 +74,6 @@ function hConflicto(s, P) {
   return hManhattan(s, P) + extra;
 }
 
-// La tabla exacta: BFS desde la meta por todo el espacio (181 440 estados). Es la «base de datos de patrones»
-// perfecta: un patrón con las 8 fichas. h = la distancia verdadera.
 const TABLAS = new Map();
 function tablaExacta(meta) {
   if (TABLAS.has(meta)) return TABLAS.get(meta);
@@ -112,7 +102,6 @@ function heuristica(nombre, meta) {
   return s => f(s, P);
 }
 
-// ------------------------------------------------------------------ montículo (cola de prioridad)
 class Monticulo {
   constructor(menor) { this.a = []; this.menor = menor; }
   get size() { return this.a.length; }
@@ -143,7 +132,6 @@ class Monticulo {
   }
 }
 
-// ------------------------------------------------------------------ utilidades
 function camino(padre, fin) {
   const c = [fin];
   let s = fin;
@@ -151,16 +139,14 @@ function camino(padre, fin) {
   return c.reverse();
 }
 function ahora() { return (typeof performance !== 'undefined' ? performance : Date).now(); }
-const TOPE = 2000000;   // expansiones: más que esto y el método se rinde (no cuelga la página)
-const SEGUNDOS = 8;     // ni más tiempo que esto
+const TOPE = 2000000;    
+const SEGUNDOS = 8;      
 let hasta = Infinity;
-// Cada 2048 expansiones: ¿ya se pasó del tiempo?
 function vencido(exp) { return (exp & 2047) === 0 && ahora() > hasta; }
 const RINDE = 'Se rindió: pasó el tope de ' + SEGUNDOS + ' s o de expansiones.';
 
 function resultado(base, extra) { return Object.assign({ encontrado: false, camino: null, expandidos: 0, generados: 0, fronteraMax: 0, memoria: 0, nota: '' }, base, extra); }
 
-// ------------------------------------------------------------------ sin información
 function bfs(ini, meta) {
   if (ini === meta) return resultado({}, { encontrado: true, camino: [ini] });
   const padre = new Map([[ini, null]]);
@@ -180,8 +166,6 @@ function bfs(ini, meta) {
 }
 
 function dfs(ini, meta) {
-  // Búsqueda en profundidad de grafo: pila explícita y lista de visitados. Completa en un espacio finito,
-  // pero el camino que encuentra es larguísimo.
   const padre = new Map([[ini, null]]);
   const pila = [ini];
   let exp = 0, gen = 0, fmax = 1;
@@ -202,7 +186,6 @@ function dfs(ini, meta) {
   return resultado({}, { expandidos: exp, generados: gen, fronteraMax: fmax, memoria: padre.size });
 }
 
-// Profundidad limitada: recursiva, sin lista de visitados (solo evita volver a un estado del camino actual).
 function dls(ini, meta, limite, cuenta) {
   const enCamino = new Set([ini]), ruta = [ini];
   let cortado = false;
@@ -250,7 +233,6 @@ function iddfs(ini, meta) {
   return resultado({}, { expandidos: c.exp, generados: c.gen, fronteraMax: c.fmax, memoria: c.fmax, nota: 'Sin solución.' });
 }
 
-// Costo uniforme (Dijkstra). Con costo 1 por movimiento da lo mismo que BFS, pero con cola de prioridad.
 function costoUniforme(ini, meta) { return mejorPrimero(ini, meta, () => 0, 1, 0); }
 
 function bidireccional(ini, meta) {
@@ -258,7 +240,6 @@ function bidireccional(ini, meta) {
   const pa = new Map([[ini, null]]), pb = new Map([[meta, null]]);
   let fa = [ini], fb = [meta], exp = 0, gen = 0, fmax = 2;
   while (fa.length && fb.length) {
-    // Se expande la frontera más chica, una capa completa.
     const deA = fa.length <= fb.length;
     const front = deA ? fa : fb, mio = deA ? pa : pb, otro = deA ? pb : pa;
     const sig = [];
@@ -282,8 +263,6 @@ function bidireccional(ini, meta) {
   return resultado({}, { expandidos: exp, generados: gen, fronteraMax: fmax, memoria: pa.size + pb.size, nota: 'Sin solución.' });
 }
 
-// ------------------------------------------------------------------ con información
-// f = wg·g + wh·h. A*: (1, 1). Voraz: (0, 1). A* ponderado: (1, w). Costo uniforme: (1, 0).
 function mejorPrimero(ini, meta, h, wg, wh) {
   const g = new Map([[ini, 0]]), padre = new Map([[ini, null]]), cerrados = new Set();
   const hi = h(ini);
@@ -310,7 +289,6 @@ function mejorPrimero(ini, meta, h, wg, wh) {
   return resultado({}, { expandidos: exp, generados: gen, fronteraMax: fmax, memoria: padre.size, nota: 'Sin solución.' });
 }
 
-// IDA* (Korf, 1985): profundización iterativa con cota en f = g + h. Memoria lineal.
 function idaEstrella(ini, meta, h) {
   const ruta = [ini], enCamino = new Set([ini]);
   let exp = 0, gen = 0, fmax = 1;
@@ -349,8 +327,6 @@ function idaEstrella(ini, meta, h) {
   return resultado({}, { expandidos: exp, generados: gen, fronteraMax: fmax, memoria: fmax, nota: 'Sin solución.' });
 }
 
-// ------------------------------------------------------------------ búsqueda local
-// No guardan árbol: solo el estado actual. Pueden quedarse atoradas.
 function quitarVueltas(c) {
   const out = [], donde = new Map();
   for (const s of c) {
@@ -375,8 +351,6 @@ function escalada(ini, meta, h) {
   return resultado({}, { encontrado: true, camino: ruta, expandidos: exp, generados: gen, fronteraMax: 1, memoria: 1 });
 }
 
-// Recocido simulado: acepta pasos peores con probabilidad e^(−Δ/T); T baja poco a poco. Semilla fija para que
-// la comparación se pueda repetir.
 function recocido(ini, meta, h, semilla) {
   let r = semilla >>> 0 || 1;
   const azar = () => { r ^= r << 13; r ^= r >>> 17; r ^= r << 5; return (r >>> 0) / 4294967296; };
@@ -396,7 +370,6 @@ function recocido(ini, meta, h, semilla) {
     nota: 'Dio ' + (ruta.length - 1).toLocaleString('es-MX') + ' pasos; quitando las vueltas, quedan ' + (limpio.length - 1).toLocaleString('es-MX') + '.' });
 }
 
-// ------------------------------------------------------------------ el catálogo
 const METODOS = [
   { id: 'bfs', grupo: 'Sin información', nombre: 'Anchura (BFS)', optimo: true, correr: (i, m) => bfs(i, m) },
   { id: 'dfs', grupo: 'Sin información', nombre: 'Profundidad (DFS)', optimo: false, correr: (i, m) => dfs(i, m) },
@@ -427,7 +400,6 @@ function correr(id, ini, meta) {
   return r;
 }
 
-// La distribución completa: cuántos estados hay a cada distancia de la meta.
 function distribucion(meta) {
   const t = tablaExacta(meta), cuenta = [];
   let lejanos = [];

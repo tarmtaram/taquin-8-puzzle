@@ -1,8 +1,4 @@
 'use strict';
-/* La isla en 3D de verdad: WebGL con Three.js (r149, guardado en esta carpeta para que funcione sin internet).
-   Solo presenta. Un toque sobre una pieza llega a la lógica por el mismo botón de la ficha
-   (opciones.alTocar(v), que hace fichas[v].click()), y lo que se dibuja sale de pintar(estado, meta, vecinos).
-   Arrastrar gira la isla; pellizcar (o los botones + y −) acerca; doble clic vuelve a la vista inicial. */
 window.Isla3D = (function () {
   if (typeof THREE === 'undefined') return null;
   try {
@@ -10,15 +6,14 @@ window.Isla3D = (function () {
     if (!(c.getContext('webgl2') || c.getContext('webgl'))) return null;
   } catch (e) { return null; }
 
-  const PASO = 1.08;          // de una casilla a la siguiente
-  const LADO = 0.98;          // una ficha
-  const ALTO = 0.3;           // lo alto de una ficha
-  const PATIO = 0.08;         // lo alto del patio de grava donde van las casillas
-  const ISLA = 5.1;           // el ancho de la isla
+  const PASO = 1.08;           
+  const LADO = 0.98;           
+  const ALTO = 0.3;            
+  const PATIO = 0.08;          
+  const ISLA = 5.1;            
   const INICIAL = { az: 0.5, pol: 0.98, zoom: 1 };
   const POL_MIN = 0.12, POL_MAX = 1.68, ZOOM_MIN = 0.55, ZOOM_MAX = 1.8;
 
-  // Un azar con semilla: la roca y las piedras salen igual cada vez.
   let semilla = 20261020;
   const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
   const limitar = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -31,7 +26,6 @@ window.Isla3D = (function () {
     s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
     return s;
   }
-  // Un bloque de esquinas redondas y cantos biselados, de y = 0 a y = h.
   function bloque(w, h, d, r, b) {
     const g = new THREE.ExtrudeGeometry(rectRedondo(w - 2 * b, d - 2 * b, Math.max(r - b, 0.001)), {
       depth: Math.max(h - 2 * b, 0.001), bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 8,
@@ -40,7 +34,6 @@ window.Isla3D = (function () {
     g.translate(0, b, 0);
     return g;
   }
-  // Pinta cada triángulo de un color de la lista (low-poly).
   function colorearCaras(g, colores) {
     g = g.index ? g.toNonIndexed() : g;
     const n = g.attributes.position.count, c = new Float32Array(n * 3), col = new THREE.Color();
@@ -52,7 +45,6 @@ window.Isla3D = (function () {
     g.computeVertexNormals();
     return g;
   }
-  // Mueve los vértices un poco al azar; los que coinciden (las costuras) se mueven juntos.
   function arrugar(g, cuanto, fijo) {
     const p = g.attributes.position, hechos = new Map();
     for (let i = 0; i < p.count; i++) {
@@ -65,13 +57,11 @@ window.Isla3D = (function () {
     return g;
   }
 
-  // opciones.rival: la isla del otro jugador en una partida. Sin números en las fichas (ni la semillita), sin
-  // toques ni arrastre, girando sola despacio y a menor resolución (la página además la desenfoca).
   function crear(contenedor, opciones) {
-    if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;   // los colores hex son sRGB, como en el CSS
+    if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;    
     const quieto = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     const rival = !!opciones.rival;
-    semilla = 20261020;   // las dos islas salen iguales
+    semilla = 20261020;    
 
     const renderer = new THREE.WebGLRenderer({ antialias: !rival, alpha: true });
     renderer.setPixelRatio(rival ? Math.min(window.devicePixelRatio || 1, 1) : Math.min(window.devicePixelRatio || 1, 2));
@@ -87,7 +77,6 @@ window.Isla3D = (function () {
     const camara = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
     const objetivo = new THREE.Vector3(0, -0.55, 0);
 
-    // ------------------------------------------------------------ la luz: cielo salvia, tierra tibia y un sol bajo
     escena.add(new THREE.HemisphereLight(0xf1f5ee, 0xb9a585, 0.5));
     const sol = new THREE.DirectionalLight(0xfff2de, 0.9);
     sol.position.set(4.2, 9, 3.2);
@@ -102,7 +91,6 @@ window.Isla3D = (function () {
     const plano = (color, extra) => mate(color, Object.assign({ flatShading: true }, extra));
     const conSombra = (m, recibe) => { m.castShadow = true; m.receiveShadow = !!recibe; return m; };
 
-    // ------------------------------------------------------------ la isla: pasto, tierra y la roca que cuelga
     const isla = new THREE.Group();
     escena.add(isla);
     const pasto = new THREE.Mesh(bloque(ISLA, 0.16, ISLA, 0.55, 0.05), mate(0xb6d0bf));
@@ -114,8 +102,8 @@ window.Isla3D = (function () {
     isla.add(tierra);
 
     const geoRoca = new THREE.ConeGeometry(2.3, 2.9, 9, 4);
-    geoRoca.rotateX(Math.PI);                         // la punta hacia abajo
-    arrugar(geoRoca, 0.55, (x, y) => y > 1.4);        // el borde de arriba queda pegado a la tierra
+    geoRoca.rotateX(Math.PI);                          
+    arrugar(geoRoca, 0.55, (x, y) => y > 1.4);         
     const roca = new THREE.Mesh(colorearCaras(geoRoca, ['#a58b6b', '#b89f7d', '#94795c', '#c2aa86', '#8d7458', '#a2896a', '#7f684f']),
       new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));
     roca.position.y = -0.6 - 1.45;
@@ -131,7 +119,6 @@ window.Isla3D = (function () {
     cristal.position.y = -0.6 - 2.9 - 0.1;
     isla.add(cristal);
 
-    // el patio de grava y las nueve casillas
     const patio = new THREE.Mesh(bloque(3 * PASO + 0.36, PATIO, 3 * PASO + 0.36, 0.26, 0.02), mate(0xe8dcc2));
     patio.receiveShadow = true;
     isla.add(patio);
@@ -147,7 +134,6 @@ window.Isla3D = (function () {
       isla.add(p);
     }
 
-    // ------------------------------------------------------------ el jardín, en la orilla (no estorba a las casillas)
     function pino(x, z, s) {
       const g = new THREE.Group();
       g.add(conSombra(new THREE.Mesh(new THREE.CylinderGeometry(0.05 * s, 0.065 * s, 0.24 * s, 6), plano(0x8a6f52))));
@@ -187,7 +173,7 @@ window.Isla3D = (function () {
       m.scale.y = 0.8;
       isla.add(m);
     }
-    for (let k = 0; k < 9; k++) {   // piedritas en la orilla
+    for (let k = 0; k < 9; k++) {    
       const lado = k % 4, t = (azar() - 0.5) * 4.2, o = 2.05 + azar() * 0.35;
       const x = lado === 0 ? t : lado === 1 ? o : lado === 2 ? t : -o, z = lado === 0 ? o : lado === 1 ? t : lado === 2 ? -o : t;
       if (Math.abs(x) > 2.4 || Math.abs(z) > 2.4) continue;
@@ -203,7 +189,6 @@ window.Isla3D = (function () {
       isla.add(m);
     }
 
-    // ------------------------------------------------------------ las nubes, que dan vueltas despacio alrededor
     const nubes = [];
     const matNube = mate(0xfbfaf5, { roughness: 1, transparent: true, opacity: 0.92 });
     for (const [ang, rad, y, s] of [[0.6, 4.3, -2.6, 0.75], [2.5, 4.6, 0.9, 0.6], [4.3, 4.4, -1.6, 0.85]]) {
@@ -218,7 +203,6 @@ window.Isla3D = (function () {
       escena.add(g);
     }
 
-    // ------------------------------------------------------------ las fichas
     const geoFicha = bloque(LADO, ALTO, LADO, 0.17, 0.06);
     const matFicha = mate(0xf6f1e5, { roughness: 0.6 });
     const geoCara = new THREE.PlaneGeometry(LADO * 0.86, LADO * 0.86);
@@ -259,7 +243,7 @@ window.Isla3D = (function () {
       f.resaltada = clave;
       const c = f.dibujo.getContext('2d');
       c.clearRect(0, 0, 256, 256);
-      if (rival) { f.tex.needsUpdate = true; return; }   // la del rival: fichas lisas, no se sabe cuál es cuál
+      if (rival) { f.tex.needsUpdate = true; return; }    
       c.fillStyle = resaltada ? '#c4674b' : '#26393f';
       c.font = '400 150px Fraunces, "Iowan Old Style", Georgia, serif';
       c.textAlign = 'center';
@@ -267,14 +251,13 @@ window.Isla3D = (function () {
       const t = String(f.v), m = c.measureText(t);
       const alto = (m.actualBoundingBoxAscent || 105) - (m.actualBoundingBoxDescent || 0);
       c.fillText(t, 128, 128 + alto / 2);
-      if (f.bien) { c.fillStyle = '#7e9f8a'; c.beginPath(); c.arc(218, 38, 11, 0, Math.PI * 2); c.fill(); }   // la semillita: ya está en su lugar
+      if (f.bien) { c.fillStyle = '#7e9f8a'; c.beginPath(); c.arc(218, 38, 11, 0, Math.PI * 2); c.fill(); }    
       f.tex.needsUpdate = true;
     }
     if (document.fonts && document.fonts.load) {
       document.fonts.load('400 150px Fraunces').then(() => { for (let v = 1; v <= 8; v++) { F[v].resaltada = null; dibujarNumero(F[v]); } }, () => {});
     }
 
-    // ------------------------------------------------------------ lo que pide la página
     let primera = true, sobre = null, enfocada = null, olaT0 = -1;
     function pintar(s, meta, vecinos) {
       const t = performance.now();
@@ -302,7 +285,6 @@ window.Isla3D = (function () {
       for (let k = 1; k <= 8; k++) { F[k].anillo.visible = F[k] === enfocada; dibujarNumero(F[k]); }
     }
 
-    // ------------------------------------------------------------ la cámara: girar, inclinar, acercar
     const vista = Object.assign({}, INICIAL);
     let base = 13, velAz = 0, velPol = 0, regreso = null;
     function ajustar() {
@@ -348,7 +330,7 @@ window.Isla3D = (function () {
     });
     lienzo.addEventListener('pointermove', e => {
       const p = punteros.get(e.pointerId);
-      if (!p) {   // pasar por encima: la pieza que se puede mover se levanta
+      if (!p) {    
         const v = fichaEn(e.clientX, e.clientY), f = F[v] || null;
         if (f !== sobre) { const antes = sobre; sobre = f; if (antes) dibujarNumero(antes); if (f) dibujarNumero(f); }
         lienzo.style.cursor = f && f.movible ? 'pointer' : 'grab';
@@ -382,20 +364,19 @@ window.Isla3D = (function () {
         const v = fichaEn(e.clientX, e.clientY);
         if (v) opciones.alTocar(v);
       }
-      if (performance.now() - ultimoMov > 90) velAz = velPol = 0;   // se detuvo antes de soltar: sin inercia
+      if (performance.now() - ultimoMov > 90) velAz = velPol = 0;    
       if (punteros.size === 0) lienzo.style.cursor = 'grab';
     }
     lienzo.addEventListener('pointerup', e => soltar(e, false));
     lienzo.addEventListener('pointercancel', e => soltar(e, true));
     lienzo.addEventListener('pointerleave', () => { if (sobre && !punteros.size) { const antes = sobre; sobre = null; dibujarNumero(antes); } });
     lienzo.addEventListener('dblclick', e => { if (!fichaEn(e.clientX, e.clientY)) vistaInicial(); });
-    lienzo.addEventListener('wheel', e => {     // el pellizco del trackpad llega como rueda con ctrl; la rueda sola sigue bajando la página
+    lienzo.addEventListener('wheel', e => {      
       if (!e.ctrlKey) return;
       e.preventDefault();
       vista.zoom = limitar(vista.zoom * Math.exp(e.deltaY * 0.01), ZOOM_MIN, ZOOM_MAX);
     }, { passive: false });
 
-    // los botones de la vista (para el teclado y para quien no arrastra)
     const accion = {
       izq: () => { regreso = null; velAz = -2.6; },
       der: () => { regreso = null; velAz = 2.6; },
@@ -405,7 +386,6 @@ window.Isla3D = (function () {
     };
     contenedor.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => accion[b.dataset.vista]()));
 
-    // ------------------------------------------------------------ cada cuadro
     let antes = performance.now(), visible = true, vivo = true;
     if ('IntersectionObserver' in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(contenedor);
     if ('ResizeObserver' in window) new ResizeObserver(ajustar).observe(contenedor); else addEventListener('resize', ajustar);
@@ -422,7 +402,7 @@ window.Isla3D = (function () {
 
       if (regreso) {
         const q = Math.min(1, (t - regreso.t0) / 700), e = 1 - Math.pow(1 - q, 3);
-        let dAz = ((INICIAL.az - regreso.desde.az) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;   // por el lado corto
+        let dAz = ((INICIAL.az - regreso.desde.az) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;    
         vista.az = regreso.desde.az + dAz * e;
         vista.pol = regreso.desde.pol + (INICIAL.pol - regreso.desde.pol) * e;
         vista.zoom = regreso.desde.zoom + (INICIAL.zoom - regreso.desde.zoom) * e;
@@ -470,7 +450,6 @@ window.Isla3D = (function () {
 
     return {
       pintar, rechazar, ola, enfocar, vistaInicial,
-      // para las pruebas: dónde se ve cada ficha, qué ficha hay en un punto y cómo está la cámara
       pantallaDe(v) {
         const r = lienzo.getBoundingClientRect(), p = new THREE.Vector3();
         F[v].g.updateMatrixWorld(true);

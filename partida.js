@@ -1,10 +1,4 @@
 'use strict';
-/* El juego entre dos, en la red local (el árbitro es servidor.py).
-   Los dos resuelven el mismo tablero; cada uno ve su isla y, entre la niebla, la del otro: con fichas lisas y
-   solo el hueco moviéndose (el servidor no manda el tablero del rival). Gana quien lo completa primero; si se
-   acaba el tiempo, quien quedó más cerca de la meta según la tabla del servidor.
-   Se conecta con la página por tres puntos: ponerEstado pregunta permite(); después avisa alCambiar(); y el
-   toque de una ficha pregunta avisoBloqueo() (durante la cuenta atrás o al terminar no se mueve nada). */
 window.Partida = (function () {
   const conServidor = location.protocol === 'http:' || location.protocol === 'https:';
   const $ = id => document.getElementById(id);
@@ -12,21 +6,20 @@ window.Partida = (function () {
   const TIEMPOS = [[60, '1 minuto'], [120, '2 minutos'], [180, '3 minutos'], [300, '5 minutos'], [600, '10 minutos']];
   const BLOQUEAR = ['meta', 'dificultad', 'mezclar', 'reiniciar', 'poner', 'escrito'];
 
-  let yo = null;            // { sala, jugador }
-  let fuente = null;        // EventSource
-  let desfase = 0;          // hora del servidor − hora de aquí, en ms
-  let foto = null;          // lo último que se sabe de la sala
-  let juego = null;         // la partida en curso: { inicio, limite, partida, terminado }
+  let yo = null;             
+  let fuente = null;         
+  let desfase = 0;           
+  let foto = null;           
+  let juego = null;          
   let resultado = null;
-  let info = null;          // /api/hola: las direcciones de la computadora que sirve
+  let info = null;           
   let poniendo = false;
   let pendientes = [], enviando = false;
   let islaRival = null, falso = null, huecoRival = -1;
   let tic = null, error = '';
   const horaServidor = () => Date.now() + desfase;
-  const enSala = () => document.body.dataset.vista === 'dos';   // la sección «Dos jugadores» está a la vista
+  const enSala = () => document.body.dataset.vista === 'dos';    
 
-  // ------------------------------------------------------------ guardar quién soy (por si se recarga la página)
   const guardado = {
     leer(k, sesion) { try { return JSON.parse((sesion ? sessionStorage : localStorage).getItem(k)); } catch (e) { return null; } },
     poner(k, v, sesion) { try { (sesion ? sessionStorage : localStorage).setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -40,7 +33,6 @@ window.Partida = (function () {
     } catch (e) { return { ok: false, error: 'No hay conexión con el servidor.' }; }
   }
 
-  // ------------------------------------------------------------ la conexión con la sala
   function conectar() {
     if (fuente) fuente.close();
     fuente = new EventSource('/api/eventos?sala=' + encodeURIComponent(yo.sala) + '&jugador=' + encodeURIComponent(yo.jugador));
@@ -69,7 +61,6 @@ window.Partida = (function () {
     if (enSala()) pintar();
   }
 
-  // ------------------------------------------------------------ la partida
   function empieza(d) {
     juego = { inicio: d.inicio, limite: d.limite, partida: d.partida, terminado: false };
     resultado = null;
@@ -91,7 +82,6 @@ window.Partida = (function () {
     pintarReloj();
     pintar();
   }
-  // Al terminar, la página vuelve a la normal (ya no hay nada que proteger) y la sección muestra los resultados.
   function fin(d) {
     resultado = d;
     pendientes = [];
@@ -140,7 +130,6 @@ window.Partida = (function () {
     }).finally(() => { enviando = false; enviar(); });
   }
 
-  // La isla del rival: fichas lisas; solo se sabe dónde está su hueco.
   function armarRival(hueco) {
     huecoRival = hueco;
     falso = '';
@@ -165,7 +154,6 @@ window.Partida = (function () {
     if (islaRival) islaRival.pintar(falso, '---------', []);
   }
 
-  // ------------------------------------------------------------ la ventana de la sala
   function el(tag, props, ...hijos) {
     const e = document.createElement(tag);
     for (const k in props || {}) {
@@ -195,7 +183,7 @@ window.Partida = (function () {
   function pintar() {
     const c = $('salaCuerpo');
     c.textContent = '';
-    const err = error ? el('p', { clase: 'error', role: 'alert', texto: error }) : '';   // '' y no null: append(null) escribe «null»
+    const err = error ? el('p', { clase: 'error', role: 'alert', texto: error }) : '';    
     if (!conServidor) {
       $('salaTitulo').textContent = 'Jugar con alguien';
       c.append(
@@ -240,7 +228,6 @@ window.Partida = (function () {
       perdida('');
     } });
 
-    // En partida, la sección solo dice contra quién juegas (el reloj está sobre tu isla).
     if (juego) {
       $('salaTitulo').textContent = 'Sala ' + foto.codigo + ' · en juego';
       salir.textContent = 'Rendirme y salir';
@@ -248,8 +235,6 @@ window.Partida = (function () {
       return;
     }
 
-    // Los resultados: mientras la sala esté en «fin», o si el rival se fue (la sala ya volvió a «espera», pero el
-    // que se quedó tiene que ver que ganó).
     if (resultado && (foto.fase === 'fin' || resultado.motivo === 'abandono')) {
       const yoGane = resultado.ganador === yo.jugador;
       $('salaTitulo').textContent = yoGane ? '¡Ganaste!' : resultado.ganador ? 'Ganó ' + nombreDe(resultado.ganador) : 'Empate';
@@ -295,14 +280,12 @@ window.Partida = (function () {
     }
     c.append(err, salir);
   }
-  // La pestaña dice en qué sala estás.
   function pintarBoton() {
     const b = $('tabDos');
     if (b) b.textContent = yo && foto ? 'Dos jugadores · ' + foto.codigo : 'Dos jugadores';
   }
   function abrir() { if (enSala()) pintar(); else location.hash = '#/dos'; }
 
-  // ------------------------------------------------------------ arranque
   if (conServidor) {
     fetch('/api/hola').then(r => r.json()).then(d => { info = d; if (enSala()) pintar(); }).catch(() => {});
     const antes = guardado.leer('taquin.sala', true);
@@ -311,7 +294,6 @@ window.Partida = (function () {
   if (enSala()) pintar();
 
   return {
-    // ponerEstado pregunta antes de cambiar el tablero: en partida solo se vale un movimiento legal, con el reloj corriendo.
     permite(antes, s) {
       if (!juego || poniendo || antes === s) return true;
       if (!corriendo()) return false;
@@ -323,7 +305,6 @@ window.Partida = (function () {
       pendientes.push(s);
       enviar();
     },
-    // Un toque durante la cuenta atrás o ya terminada la partida: se avisa y no se mueve nada.
     avisoBloqueo() {
       if (!juego || corriendo()) return false;
       decirMensaje(juego.terminado ? 'La partida ya terminó.' : 'Espera la cuenta…', 1200);
@@ -331,7 +312,6 @@ window.Partida = (function () {
     },
     enJuego: () => !!juego,
     alVer(v) { if (v === 'dos') pintar(); },
-    // para las pruebas
     estado: () => ({ yo, foto, juego, resultado, falso, huecoRival }),
     abrir,
   };

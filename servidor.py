@@ -1,21 +1,3 @@
-"""Taquín en red local: sirve la página y hace de árbitro de las partidas de dos jugadores.
-
-Uso:  python3 servidor.py            (puerto 8080)
-      python3 servidor.py 9000       (otro puerto)
-
-Luego, en cada aparato de la misma red, abrir la dirección que imprime (http://192.168.x.x:8080).
-
-El árbitro es el servidor, no los navegadores:
-  · escoge el mismo tablero para los dos, a la distancia pedida de la meta;
-  · revisa que cada movimiento sea legal (una ficha junto al hueco);
-  · lleva el tiempo con su propio reloj;
-  · al acabarse el tiempo, cuenta con su propia tabla (un recorrido en anchura desde la meta) cuántos movimientos
-    le faltaban a cada uno.
-Al rival solo le manda dónde está el hueco del otro y cuántos movimientos lleva: no el tablero, para que nadie
-pueda ver cómo lo resuelve el otro.
-
-Solo usa la biblioteca estándar de Python. Del lado del navegador: partida.js.
-"""
 import json
 import os
 import queue
@@ -31,7 +13,6 @@ from urllib.parse import parse_qs, urlparse
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 META = '123456780'
-# Solo estos archivos se sirven: el resto de la carpeta no sale a la red.
 ARCHIVOS = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/index.html': ('index.html', 'text/html; charset=utf-8'),
@@ -40,11 +21,10 @@ ARCHIVOS = {
     '/partida.js': ('partida.js', 'text/javascript; charset=utf-8'),
 }
 NIVELES = {'6', '14', '22', '28', '31', 'azar'}
-CUENTA_ATRAS = 4.0          # segundos entre «empezar» y el primer movimiento permitido
-SEG_MIN, SEG_MAX = 5, 1800  # el tiempo límite que se acepta (la página ofrece de 1 a 10 minutos)
-GRACIA = 10.0               # segundos que se espera a alguien que se desconectó antes de darlo por ido
+CUENTA_ATRAS = 4.0
+SEG_MIN, SEG_MAX = 5, 1800
+GRACIA = 10.0
 
-# ---------------------------------------------------------------------------- las reglas (las mismas de motor.js)
 VECINOS = [[1, 3], [0, 2, 4], [1, 5], [0, 4, 6], [1, 3, 5, 7], [2, 4, 8], [3, 7], [4, 6, 8], [5, 7]]
 
 
@@ -55,13 +35,11 @@ def cambia(s, i, j):
 
 
 def es_movimiento(a, b):
-    """b sale de a moviendo una ficha que estaba junto al hueco."""
     za, zb = a.find('0'), b.find('0')
     return za >= 0 and zb in VECINOS[za] and cambia(a, za, zb) == b
 
 
 def tabla_exacta(meta):
-    """La distancia real a la meta de los 181 440 estados con solución."""
     dist = {meta: 0}
     cola = deque([meta])
     while cola:
@@ -82,7 +60,6 @@ POR_DISTANCIA = {}
 for _s, _d in TABLA.items():
     POR_DISTANCIA.setdefault(_d, []).append(_s)
 
-# ---------------------------------------------------------------------------- las salas
 candado = threading.RLock()
 salas = {}
 
@@ -95,12 +72,12 @@ class Jugador:
     def __init__(self, nombre):
         self.id = secrets.token_hex(8)
         self.nombre = nombre
-        self.colas = []          # una por cada conexión abierta (normalmente una)
+        self.colas = []
         self.conectado_desde = None
         self.ido_desde = time.time()
         self.estado = None
         self.movs = 0
-        self.termino = None      # ms desde el inicio, si completó
+        self.termino = None
 
     def publico(self):
         return {'id': self.id, 'nombre': self.nombre, 'conectado': bool(self.colas)}
@@ -111,14 +88,14 @@ class Sala:
         self.codigo = codigo
         self.jugadores = []
         self.anfitrion = None
-        self.fase = 'espera'     # espera | jugando | fin
+        self.fase = 'espera'
         self.config = {'nivel': '14', 'segundos': 180}
-        self.partida = 0         # sube con cada partida: así un reloj viejo no termina una nueva
+        self.partida = 0
         self.tablero = None
         self.inicio = 0
         self.limite = 0
         self.resultado = None
-        self.usados = {}         # nivel → tableros que ya se jugaron en esta sala
+        self.usados = {}
 
     def jugador(self, jid):
         return next((j for j in self.jugadores if j.id == jid), None)
@@ -149,8 +126,6 @@ class Sala:
                 'rival': {'nombre': r.nombre if r else '', 'hueco': r.estado.find('0') if r else -1, 'movs': r.movs if r else 0}}
 
     def empezar(self, nivel, segundos):
-        # Sin repetir en la misma sala: cada nivel es una bolsa, y no sale un tablero dos veces hasta haberlos
-        # jugado todos (el nivel 31 solo tiene dos en todo el puzzle).
         lista = [s for d, l in POR_DISTANCIA.items() if d > 0 for s in l] if nivel == 'azar' else POR_DISTANCIA[int(nivel)]
         usados = self.usados.setdefault(nivel, set())
         quedan = [s for s in lista if s not in usados] if nivel != 'azar' else lista
@@ -193,14 +168,12 @@ def se_acabo_el_tiempo(codigo, numero):
         s = salas.get(codigo)
         if not s or s.fase != 'jugando' or s.partida != numero:
             return
-        # Gana el que quedó más cerca de la meta, según la tabla del árbitro. Si quedaron igual, empate.
         faltan = sorted(((TABLA.get(j.estado, 99), j.id) for j in s.jugadores))
         ganador = faltan[0][1] if len(faltan) == 1 or faltan[0][0] < faltan[1][0] else None
         s.terminar('tiempo', ganador)
 
 
 def revisar_ido(codigo, jid):
-    """Alguien cerró la página: si no volvió a tiempo, sale de la sala (y si estaba jugando, pierde)."""
     with candado:
         s = salas.get(codigo)
         j = s and s.jugador(jid)
@@ -230,12 +203,11 @@ def nombre_limpio(n, porDefecto):
     return n or porDefecto
 
 
-# ---------------------------------------------------------------------------- HTTP
 class Manejador(BaseHTTPRequestHandler):
     server_version = 'Taquin/1'
 
     def log_message(self, fmt, *args):
-        pass  # sin ruido en la terminal
+        pass
 
     def responder(self, codigo, datos):
         cuerpo = json.dumps(datos).encode('utf-8')
@@ -279,7 +251,6 @@ class Manejador(BaseHTTPRequestHandler):
             self.responder(404, {'error': 'no existe'})
 
     def eventos(self, codigo, jid):
-        """Server-Sent Events: lo que pasa en la sala, al momento."""
         with candado:
             s = salas.get(codigo)
             j = s and s.jugador(jid)
@@ -376,7 +347,7 @@ class Manejador(BaseHTTPRequestHandler):
             if ruta == '/api/mover':
                 return self.responder(200, self.mover(s, j, d.get('camino')))
 
-            if ruta == '/api/otra':      # de regreso a la sala, para la revancha
+            if ruta == '/api/otra':
                 if s.fase == 'fin':
                     s.fase = 'espera'
                     s.avisar_sala()
@@ -392,7 +363,6 @@ class Manejador(BaseHTTPRequestHandler):
         self.responder(404, {'error': 'no existe'})
 
     def mover(self, s, j, camino):
-        """Un tramo de movimientos (los que el navegador juntó mientras esperaba la respuesta anterior)."""
         if s.fase != 'jugando':
             return {'ok': False, 'error': 'La partida no está en curso.', 'estado': j.estado}
         t = ahora_ms()
@@ -419,11 +389,10 @@ class Manejador(BaseHTTPRequestHandler):
 
 
 def direcciones():
-    """Las IP de esta computadora en la red local (para escribirlas en el otro aparato)."""
     ips = set()
     try:
         u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        u.connect(('192.0.2.1', 9))   # no manda nada: solo pregunta por cuál interfaz saldría
+        u.connect(('192.0.2.1', 9))
         ips.add(u.getsockname()[0])
         u.close()
     except OSError:
